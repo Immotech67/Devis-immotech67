@@ -28,14 +28,16 @@ main{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:16px;padding
 label{display:block;font-size:12px;color:var(--mut);margin:6px 0 2px}
 input,select,textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .ln{display:grid;grid-template-columns:1fr 56px 64px 78px 34px;gap:4px;margin:6px 0;align-items:center}
 .dl{display:flex;gap:4px;align-items:center}.dl input{flex:1}
+.lq{width:64px;flex-shrink:0;padding:6px 7px;text-align:center}
 .mic{padding:6px 8px;flex-shrink:0}.mic.on{background:var(--or);color:#fff;border-color:var(--or)}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:20;max-width:92vw;text-align:center;box-shadow:0 4px 16px #0004}
 table.sv{width:100%;border-collapse:collapse;background:var(--card)}
 table.sv th,table.sv td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
-.sv-w{overflow-x:auto;padding:16px}
+.sv-w{overflow-x:auto;padding:16px;max-width:1200px}
 .pw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 /* feuille A4 : toujours claire */
 .paper{background:#fff;color:#14213d;width:100%;max-width:820px;min-width:640px;margin:0 auto;padding:22px 26px 0;font-size:12px;box-shadow:0 1px 8px #0003}
@@ -74,7 +76,7 @@ table.sv th,table.sv td{padding:8px;border-bottom:1px solid var(--line);text-ali
   .top{padding:10px 12px;gap:6px}
   .top h1{width:100%;font-size:16px;margin-bottom:4px}
   .top button{padding:6px 10px;font-size:13px}
-  .g2{grid-template-columns:1fr}
+  .g2,.g3{grid-template-columns:1fr}
   .ln{grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px;background:var(--bg);border-radius:6px;margin:8px 0}
   .ln .dl{grid-column:1 / -1}
   main{padding:10px}
@@ -114,13 +116,19 @@ const fd=s=>{try{return new Date(s+"T12:00:00").toLocaleDateString("fr-FR",{day:
 const LOGO_SRC="./logo-immotech67-vecto.png";
 const BOLT='<svg width="64" height="64" viewBox="0 0 64 64"><path d="M4 56V10l14 20 14-20v46" fill="none" stroke="#0f2457" stroke-width="9" stroke-linejoin="round"/><path d="M46 4 32 32h10L36 60 58 26H46z" fill="#f26a1b"/></svg>';
 const DEC_DEFAULT="VHV Assurances France (via CBA Assurance) - Contrat n° FR13-RCD26P03585 - Validité : 24/11/2026 au 31/12/2027 - France";
-const SAMPLE=[["Tableau ERP",[["Tableau électrique 5 rangées - coffret TGBT / coffret modulaire équipé",1,"F",1850],["Disjoncteurs différentiels 30mA + disjoncteurs divisionnaires",1,"Ens.",650],["Parafoudre Type 2 + protections",1,"Ens.",220],["Repérage, étiquetage et mise en service du tableau",1,"Forfait",180]]],
-["Éclairage secours",[["Bloc de secours BAES 45lm - autonomie 1h - ERP",6,"U",95],["Pose, raccordement et test d’autonomie",1,"Forfait",150]]],
-["Prises bureaux",[["Prise 2P+T 16A - finition blanche - moulage / encastrement",18,"U",45],["Alimentation et câblage des circuits prises (3 circuits dédiés)",1,"Forfait",340]]],
-["Réseau RJ45",[["Prise RJ45 Cat6 - finition blanche",8,"U",55],["Chemin de câble - goulotte / dalle technique - pose et fixation",35,"ml",28],["Câble réseau Cat6 S/FTP + brassage et test",1,"Forfait",310]]],
-["Sécurité incendie",[["Détecteur fumée - type optique - conforme NF",4,"U",65],["Alarme incendie - sirène + déclencheur manuel",1,"Ens.",420],["Câblage, raccordement et mise en service",1,"Forfait",220]]],
-["Divers",[["Éclairage LED - dalle / spot LED 4000K - bureau et commerce",12,"U",85],["Mise en conformité ERP - vérifications, essais et rapport",1,"Forfait",600],["Petites fournitures, fixations et finitions",1,"Forfait",780]]]];
-const mk=(a)=>a.map(s=>({t:s[0],l:s[1].map(l=>({d:l[0],q:l[1],u:l[2],p:l[3]}))}));
+// [Section, Sous-catégorie, [[Désignation, Qté, Unité, P.U. HT]]]
+const SAMPLE=[
+  ["Tableaux & protections","Coffrets & TGBT",[["Tableau électrique 5 rangées - coffret TGBT / coffret modulaire équipé",1,"F",1850],["Repérage, étiquetage et mise en service du tableau",1,"Forfait",180]]],
+  ["Tableaux & protections","Disjoncteurs & parafoudre",[["Disjoncteurs différentiels 30mA + disjoncteurs divisionnaires",1,"Ens.",650],["Parafoudre Type 2 + protections",1,"Ens.",220]]],
+  ["Éclairage & sécurité","Éclairage secours (BAES)",[["Bloc de secours BAES 45lm - autonomie 1h - ERP",6,"U",95],["Pose, raccordement et test d’autonomie",1,"Forfait",150]]],
+  ["Éclairage & sécurité","Luminaires LED",[["Éclairage LED - dalle / spot LED 4000K - bureau et commerce",12,"U",85]]],
+  ["Éclairage & sécurité","Sécurité incendie",[["Détecteur fumée - type optique - conforme NF",4,"U",65],["Alarme incendie - sirène + déclencheur manuel",1,"Ens.",420],["Câblage, raccordement et mise en service",1,"Forfait",220]]],
+  ["Courant fort & faible","Prises 230V",[["Prise 2P+T 16A - finition blanche - moulage / encastrement",18,"U",45],["Alimentation et câblage des circuits prises (3 circuits dédiés)",1,"Forfait",340]]],
+  ["Courant fort & faible","Réseau VDI / RJ45",[["Prise RJ45 Cat6 - finition blanche",8,"U",55],["Chemin de câble - goulotte / dalle technique - pose et fixation",35,"ml",28],["Câble réseau Cat6 S/FTP + brassage et test",1,"Forfait",310]]],
+  ["Prestations & divers","Études & vérifications",[["Mise en conformité ERP - vérifications, essais et rapport",1,"Forfait",600]]],
+  ["Prestations & divers","Fournitures & main-d’œuvre",[["Petites fournitures, fixations et finitions",1,"Forfait",780]]]
+];
+const mk=(a)=>a.map(s=>({t:s[0],l:s[2].map(l=>({d:l[0],q:l[1],u:l[2],p:l[3]}))}));
 let S;
 try{S=JSON.parse(localStorage.getItem("imm")||"null")}catch(e){S=null}
 if(!S||!S.docs||!S.docs.length){S={n:{d:44,f:0},cur:"a",co:{nom:"Memet Aydemir",tel:"07 69 69 59 69",mail:"m.aydemir@immotech67.fr",siret:"105 511 810 00019",tva:"FR95105511810",iban:"FR7616958000012598512833355",bic:"QNTOFRP1XXX",dec:DEC_DEFAULT},
@@ -162,23 +170,53 @@ let h=`<div class="card"><h2>${f?"Facture":"Devis"} N° ${E(d.num)}</h2>${clSel(
 <label>Titre du chantier</label><input value="${E(d.title)}" oninput="setF('title',this.value)">
 <div class="g2"><div><label>Client</label><input value="${E(d.client)}" oninput="setF('client',this.value)"></div><div><label>Détail client</label><input value="${E(d.cdet)}" oninput="setF('cdet',this.value)"></div></div>
 <label>Adresse du chantier</label><input value="${E(d.site)}" oninput="setF('site',this.value)">
-<div class="g2"><div><label>Date d’émission</label><input type="date" value="${E(d.date)}" oninput="cur().auto=false;setF('date',this.value)">${d.st==="Brouillon"?`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto"${d.auto!==false?" checked":""} onchange="cur().auto=this.checked;dr();ed()">Date automatique jusqu’à l’envoi</label>`:""}</div><div><label>Validité (jours)</label><input value="${d.valid}" oninput="setF('valid',num(this.value))"></div>
+<div class="g2"><div><label>Date d’émission</label><input type="date" value="${E(d.date)}" oninput="cur().auto=false;setF('date',this.value)">${d.st==="Brouillon"?`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto"${d.auto!==false?" checked":""} onchange="cur().auto=this.checked;dr();rerenderEd()">Date automatique jusqu’à l’envoi</label>`:""}</div><div><label>Validité (jours)</label><input value="${d.valid}" oninput="setF('valid',num(this.value))"></div>
 <div><label>TVA</label><select onchange="setF('tva',num(this.value))">${[20,10,5.5,0].map(v=>`<option value="${v}"${v===d.tva?" selected":""}>${v} %</option>`).join("")}</select></div><div><label>Acompte signature (%)</label><input value="${d.pct}" oninput="setF('pct',num(this.value))"></div></div>
 <div class="row"><button class="p" onclick="mkFac('acompte')">Facture d’acompte</button><button onclick="mkFac('solde')">Facture de solde</button><button onclick="mkFac('total')">Facture complète</button><button onclick="nouveau()">Nouveau devis</button></div>
 <p style="font-size:12px;color:var(--mut);margin:8px 0 0">PDF : touchez <b>Imprimer / PDF</b> (en haut), puis choisissez « Enregistrer au format PDF » sur PC, Mac, iPhone ou Android.</p></div>`;
 h+=dicCard()+kitCard()+libCard(d);
-d.sections.forEach((s,i)=>{h+=`<div class="card"><div class="dl"><input value="${E(s.t)}" aria-label="Titre de la section ${i+1}" oninput="setS(${i},this.value)"><button class="mic" onclick="mic(this,v=>{setS(${i},v);ed()})" title="Dicter">🎤</button><button onclick="delS(${i})" title="Supprimer la section">✕</button></div>`;
-s.l.forEach((l,j)=>{h+=`<div class="ln"><div class="dl"><input value="${E(l.d)}" aria-label="Désignation" oninput="setL(${i},${j},'d',this.value)"><button class="mic" onclick="mic(this,v=>{setL(${i},${j},'d',v);ed()})" title="Dicter">🎤</button></div><input type="number" step="any" value="${l.q}" aria-label="Quantité" oninput="setL(${i},${j},'q',num(this.value))"><input value="${E(l.u)}" aria-label="Unité" oninput="setL(${i},${j},'u',this.value)"><input type="number" step="any" value="${l.p}" aria-label="Prix unitaire HT" oninput="setL(${i},${j},'p',num(this.value))"><button onclick="delL(${i},${j})" title="Supprimer la ligne">✕</button></div>`});
+d.sections.forEach((s,i)=>{h+=`<div class="card" data-sec="${i}"><div class="dl"><input data-sec-title="${i}" value="${E(s.t)}" aria-label="Titre de la section ${i+1}" oninput="setS(${i},this.value)"><button class="mic" onclick="mic(this,v=>{setS(${i},v);rerenderEd('[data-sec-title=\"${i}\"]')})" title="Dicter">🎤</button><button onclick="delS(${i})" title="Supprimer la section">✕</button></div>`;
+s.l.forEach((l,j)=>{h+=`<div class="ln" data-line="${i}-${j}"><div class="dl"><input data-line-desc="${i}-${j}" value="${E(l.d)}" aria-label="Désignation" oninput="setL(${i},${j},'d',this.value)"><button class="mic" onclick="mic(this,v=>{setL(${i},${j},'d',v);rerenderEd('[data-line-desc=\"${i}-${j}\"]')})" title="Dicter">🎤</button></div><input type="number" step="any" value="${l.q}" aria-label="Quantité" oninput="setL(${i},${j},'q',num(this.value))"><input value="${E(l.u)}" aria-label="Unité" oninput="setL(${i},${j},'u',this.value)"><input type="number" step="any" value="${l.p}" aria-label="Prix unitaire HT" oninput="setL(${i},${j},'p',num(this.value))"><button onclick="delL(${i},${j})" title="Supprimer la ligne">✕</button></div>`});
 h+=`<div class="row"><button onclick="addL(${i})">Ajouter une ligne</button><button onclick="saveKit(${i})">Enregistrer comme kit</button></div></div>`});
-h+=`<button onclick="addS()">Ajouter une section</button><div class="card" style="margin-top:12px"><h2>Mon entreprise</h2><div class="g2"><div><label>Nom</label><input value="${E(c.nom)}" oninput="setC('nom',this.value)"></div><div><label>Téléphone</label><input value="${E(c.tel)}" oninput="setC('tel',this.value)"></div></div><label>E-mail</label><input value="${E(c.mail)}" oninput="setC('mail',this.value)"><div class="g2"><div><label>SIRET</label><input value="${E(c.siret)}" oninput="setC('siret',this.value)"></div><div><label>TVA intracommunautaire</label><input value="${E(c.tva)}" oninput="setC('tva',this.value)"></div></div><div class="g2"><div><label>IBAN</label><input value="${E(c.iban||'')}" oninput="setC('iban',this.value)"></div><div><label>BIC</label><input value="${E(c.bic||'')}" oninput="setC('bic',this.value)"></div></div><label>Assurance décennale (assureur, zone)</label><input value="${E(c.dec)}" oninput="setC('dec',this.value)"></div>`;
+h+=`<button id="btnAddSec" onclick="addS()">Ajouter une section</button><div class="card" style="margin-top:12px"><h2>Mon entreprise</h2><div class="g2"><div><label>Nom</label><input value="${E(c.nom)}" oninput="setC('nom',this.value)"></div><div><label>Téléphone</label><input value="${E(c.tel)}" oninput="setC('tel',this.value)"></div></div><label>E-mail</label><input value="${E(c.mail)}" oninput="setC('mail',this.value)"><div class="g2"><div><label>SIRET</label><input value="${E(c.siret)}" oninput="setC('siret',this.value)"></div><div><label>TVA intracommunautaire</label><input value="${E(c.tva)}" oninput="setC('tva',this.value)"></div></div><div class="g2"><div><label>IBAN</label><input value="${E(c.iban||'')}" oninput="setC('iban',this.value)"></div><div><label>BIC</label><input value="${E(c.bic||'')}" oninput="setC('bic',this.value)"></div></div><label>Assurance décennale (assureur, zone)</label><input value="${E(c.dec)}" oninput="setC('dec',this.value)"></div>`;
 $("ed").innerHTML=h;ll()}
+function rerenderEd(focusSel){
+  const y=window.scrollY;
+  ed();
+  requestAnimationFrame(()=>{
+    window.scrollTo(0,y);
+    if(focusSel){
+      const el=document.querySelector(focusSel);
+      if(el&&typeof el.focus==="function")el.focus({preventScroll:true});
+    }
+  });
+}
 const dr=()=>{save();paper()};
 function setF(k,v){cur()[k]=v;dr()}function setC(k,v){S.co[k]=v;dr()}
 function setS(i,v){cur().sections[i].t=v;dr()}function setL(i,j,k,v){cur().sections[i].l[j][k]=v;dr()}
-function addL(i){cur().sections[i].l.push({d:"",q:1,u:"U",p:0});dr();ed()}
-function delL(i,j){cur().sections[i].l.splice(j,1);dr();ed()}
-function addS(){cur().sections.push({t:"Nouvelle section",l:[{d:"",q:1,u:"U",p:0}]});dr();ed()}
-function delS(i){cur().sections.splice(i,1);dr();ed()}
+function addL(i){
+  const sec=cur().sections[i];
+  sec.l.push({d:"",q:1,u:"U",p:0});
+  const newIdx=sec.l.length-1;
+  dr();
+  rerenderEd(`[data-line-desc="${i}-${newIdx}"]`);
+}
+function delL(i,j){
+  cur().sections[i].l.splice(j,1);
+  dr();
+  rerenderEd();
+}
+function addS(){
+  cur().sections.push({t:"Nouvelle section",l:[{d:"",q:1,u:"U",p:0}]});
+  const newSec=cur().sections.length-1;
+  dr();
+  rerenderEd(`[data-sec-title="${newSec}"]`);
+}
+function delS(i){
+  cur().sections.splice(i,1);
+  dr();
+  rerenderEd();
+}
 function mic(b,fn){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast("La dictée vocale n’est pas disponible sur ce navigateur. Essayez Chrome, Edge ou Safari.");
 const r=new R();r.lang="fr-FR";b.classList.add("on");r.onresult=e=>fn(e.results[0][0].transcript);r.onend=()=>b.classList.remove("on");r.onerror=()=>toast("Dictée interrompue. Autorisez le micro puis réessayez.");try{r.start()}catch(e){b.classList.remove("on")}}
 const uid=()=>"d"+Date.now().toString(36);
@@ -198,16 +236,153 @@ return `<details open class="fd"><summary>📁 ${E(k)}<small>${n} document${n>1?
 function setSt(id,v){const d=S.docs.find(x=>x.id===id);if(d.st==="Brouillon"&&v!=="Brouillon")touch(d);d.st=v;save();sv();const m=[!S.co.siret&&"SIRET",!S.co.tva&&"TVA",!S.co.dec&&"assurance décennale",!d.site&&"adresse du chantier",!d.client&&"client"].filter(Boolean);if(v==="Envoyé"&&m.length)toast("À compléter avant envoi : "+m.join(", "))}
 function del(id){if(S.docs.length<2)return toast("Gardez au moins un document.");if(S.pend!==id){S.pend=id;return toast("Appuyez encore sur Supprimer pour confirmer.")}S.pend=null;S.docs=S.docs.filter(d=>d.id!==id);S.cur=S.docs[0].id;save();sv()}
 function view(v){const e=v==="e";$("m").style.display=e?"":"none";$("sv").style.display=e?"none":"";[["e","t1"],["s","t2"],["b","t3"],["c","t4"]].forEach(([k,i])=>$(i).className=k===v?"act":"");if(e){ed();paper()}else if(v==="s")sv();else if(v==="b")lb();else cls()}
-let libCat="",libQ="",libSec=0;
-if(!S.lib){S.lib=[];SAMPLE.forEach(s=>s[1].forEach(l=>S.lib.push({c:s[0],d:l[0],u:l[2],p:l[3]})));S.lib.push({c:"Main-d’œuvre",d:"Main-d’œuvre électricien (taux horaire)",u:"h",p:0},{c:"Main-d’œuvre",d:"Déplacement",u:"Forfait",p:0});save()}
-function libCard(d){const cats=[...new Set(S.lib.map(x=>x.c||"Sans catégorie"))].sort();if(!cats.includes(libCat))libCat=cats[0]||"";if(libSec>=d.sections.length)libSec=0;
-return `<div class="card"><h2>Bibliothèque</h2><div class="g2"><div><label>Catégorie</label><select onchange="libCat=this.value;ll()">${cats.map(c=>`<option${c===libCat?" selected":""}>${E(c)}</option>`).join("")}</select></div><div><label>Ajouter dans la section</label><select onchange="libSec=+this.value">${d.sections.map((s,i)=>`<option value="${i}"${i===libSec?" selected":""}>${i+1}. ${E(s.t)}</option>`).join("")}</select></div></div><label>Rechercher dans toute la bibliothèque</label><input oninput="libQ=this.value;ll()" value="${E(libQ)}" placeholder="ex. prise, BAES, câble"><div id="ll"></div></div>`}
-function ll(){const q=libQ.trim().toLowerCase(),it=S.lib.map((x,i)=>[x,i]).filter(([x])=>q?(x.d+" "+x.c).toLowerCase().includes(q):(x.c||"Sans catégorie")===libCat);
-$("ll").innerHTML=it.length?it.map(([x,i])=>`<div class="dl" style="margin-top:4px;align-items:center"><span style="flex:1;font-size:13px">${E(x.d)}<br><small style="color:var(--mut)">${E(x.c)} - ${eur(x.p)} / ${E(x.u)}</small></span><button class="p" onclick="addLib(${i})" aria-label="Ajouter à la section">+</button></div>`).join(""):'<p style="color:var(--mut)">Aucun article. Ajoutez-en dans l’onglet Bibliothèque.</p>'}
-function addLib(i){const d=cur(),x=S.lib[i],y=scrollY;if(!d.sections.length)d.sections.push({t:x.c||"Nouvelle section",l:[]});d.sections[libSec].l.push({d:x.d,q:1,u:x.u,p:x.p});dr();ed();scrollTo(0,y);toast("Ajouté : "+x.d)}
-function lb(){const cats=[...new Set(S.lib.map(x=>x.c).filter(Boolean))];
-$("sv").innerHTML=`<datalist id="cats">${cats.map(c=>`<option value="${E(c)}">`).join("")}</datalist><p style="margin:0 0 10px">Rangez vos articles par catégorie. Dans un document, choisissez-les depuis le bloc Bibliothèque. Les prix à 0 € sont à compléter.</p><table class="sv"><tr><th>Catégorie</th><th>Désignation</th><th>Unité</th><th>Prix HT</th><th></th></tr>${[...S.lib.keys()].sort((a,b)=>S.lib[a].c.localeCompare(S.lib[b].c)).map(i=>{const x=S.lib[i];return `<tr><td><input list="cats" value="${E(x.c)}" aria-label="Catégorie" oninput="setLb(${i},'c',this.value)"></td><td><input value="${E(x.d)}" aria-label="Désignation" oninput="setLb(${i},'d',this.value)"></td><td><input value="${E(x.u)}" aria-label="Unité" oninput="setLb(${i},'u',this.value)"></td><td><input type="number" step="any" value="${x.p}" aria-label="Prix HT" oninput="setLb(${i},'p',num(this.value))"></td><td><button onclick="delLb(${i})">Supprimer</button></td></tr>`}).join("")}</table><div class="row"><button class="p" onclick="addLb()">Ajouter un article</button></div>${kitsHtml()}`}
+
+/* --- BIBLIOTHÈQUE : CATÉGORIE + SOUS-CATÉGORIE --- */
+let libCat="",libSub="__ALL__",libQ="",libSec=0;
+let newCat="",newSub="",newDes="",newUnit="U",newPrice=0;
+const libQty={};
+
+function normLib(){
+  if(!S.lib||!Array.isArray(S.lib)){
+    S.lib=[];
+    SAMPLE.forEach(s=>s[2].forEach(l=>S.lib.push({c:s[0],sc:s[1],d:l[0],u:l[2],p:l[3]})));
+    S.lib.push(
+      {c:"Prestations & divers",sc:"Main-d’œuvre",d:"Main-d’œuvre électricien (taux horaire)",u:"h",p:0},
+      {c:"Prestations & divers",sc:"Déplacements",d:"Déplacement",u:"Forfait",p:0}
+    );
+  }else{
+    S.lib.forEach(x=>{
+      x.c=String(x.c||"Sans catégorie").trim()||"Sans catégorie";
+      x.sc=String(x.sc||"Général").trim()||"Général";
+      x.u=String(x.u||"U").trim()||"U";
+      x.p=num(x.p);
+    });
+  }
+  save();
+}
+normLib();
+
+const getCats=()=>[...new Set(S.lib.map(x=>x.c))].sort((a,b)=>a.localeCompare(b,"fr"));
+const getSubs=(cat)=>cat==="__ALL__"?[...new Set(S.lib.map(x=>x.sc))].sort((a,b)=>a.localeCompare(b,"fr")):[...new Set(S.lib.filter(x=>x.c===cat).map(x=>x.sc))].sort((a,b)=>a.localeCompare(b,"fr"));
+
+function libCard(d){
+  const cats=getCats();
+  if(!cats.includes(libCat))libCat=cats[0]||"";
+  const subs=getSubs(libCat);
+  if(libSub!=="__ALL__"&&!subs.includes(libSub))libSub="__ALL__";
+  if(libSec>=d.sections.length)libSec=0;
+  return `<div class="card"><h2>Bibliothèque</h2>
+  <div class="g2">
+    <div><label>Catégorie</label><select id="lcCat" onchange="libCat=this.value;libSub='__ALL__';syncSubSelect();ll()"><option value="__ALL__"${libCat==="__ALL__"?" selected":""}>Toutes les catégories</option>${cats.map(c=>`<option value="${E(c)}"${c===libCat?" selected":""}>${E(c)}</option>`).join("")}</select></div>
+    <div><label>Sous-catégorie</label><select id="lcSub" onchange="libSub=this.value;ll()">${subOptionsHtml(libCat,libSub)}</select></div>
+  </div>
+  <label>Ajouter dans la section</label><select onchange="libSec=+this.value">${d.sections.map((s,i)=>`<option value="${i}"${i===libSec?" selected":""}>${i+1}. ${E(s.t)}</option>`).join("")}</select>
+  <label>Rechercher (désignation, catégorie ou sous-catégorie)</label>
+  <div class="dl"><input id="lcQ" oninput="libQ=this.value;ll()" value="${E(libQ)}" placeholder="ex. prise, BAES, RJ45, LED"><button onclick="libQ='';$('lcQ').value='';ll()" title="Effacer la recherche">✕</button></div>
+  <div id="ll"></div></div>`;
+}
+function subOptionsHtml(cat,sel){
+  const subs=getSubs(cat);
+  return `<option value="__ALL__"${sel==="__ALL__"?" selected":""}>Toutes les sous-catégories</option>`+subs.map(s=>`<option value="${E(s)}"${s===sel?" selected":""}>${E(s)}</option>`).join("");
+}
+function syncSubSelect(){const el=$("lcSub");if(el)el.innerHTML=subOptionsHtml(libCat,libSub)}
+function ll(){
+  const q=libQ.trim().toLowerCase();
+  const it=S.lib.map((x,i)=>[x,i]).filter(([x])=>{
+    if(q)return (x.d+" "+x.c+" "+x.sc).toLowerCase().includes(q);
+    if(libCat!=="___ALL___"&&libCat!=="__ALL__"&&x.c!==libCat)return false;
+    if(libSub!=="__ALL__"&&x.sc!==libSub)return false;
+    return true;
+  });
+  $("ll").innerHTML=it.length?it.map(([x,i])=>{
+    const qVal=libQty[i]??1;
+    return `<div class="dl" style="margin-top:6px;align-items:center"><span style="flex:1;font-size:13px">${E(x.d)}<br><small style="color:var(--mut)">${E(x.c)} › <b>${E(x.sc)}</b> - ${eur(x.p)} / ${E(x.u)}</small></span><input type="number" step="any" min="0.01" class="lq" value="${E(qVal)}" aria-label="Quantité à ajouter pour ${E(x.d)}" oninput="libQty[${i}]=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();addLib(${i})}"><button class="p" onclick="addLib(${i})" aria-label="Ajouter à la section">+</button></div>`;
+  }).join(""):'<p style="color:var(--mut);font-size:13px;margin-top:8px">Aucun article trouvé. Ajoutez-en dans l’onglet Bibliothèque.</p>';
+}
+function addLib(i){
+  const d=cur(),x=S.lib[i];
+  const raw=libQty[i]!==undefined?libQty[i]:1;
+  const q=num(raw)>0?num(raw):1;
+  if(!d.sections.length)d.sections.push({t:x.sc||x.c||"Nouvelle section",l:[]});
+  d.sections[libSec].l.push({d:x.d,q,u:x.u,p:x.p});
+  dr();
+  rerenderEd();
+  toast("Ajouté : "+q+" × "+x.d);
+}
+
+function lb(){
+  normLib();
+  const cats=getCats();
+  if(!newCat&&cats.length)newCat=libCat&&libCat!=="__ALL__"?libCat:cats[0];
+  const subsForNew=getSubs(newCat||"__ALL__");
+  if(!newSub&&subsForNew.length)newSub=libSub&&libSub!=="__ALL__"?libSub:subsForNew[0];
+  const allSubs=getSubs("__ALL__");
+
+  $("sv").innerHTML=`
+  <datalist id="cats">${cats.map(c=>`<option value="${E(c)}">`).join("")}</datalist>
+  <datalist id="subs">${allSubs.map(s=>`<option value="${E(s)}">`).join("")}</datalist>
+  <datalist id="units">${["U","Forfait","Ens.","ml","m","m²","h","F"].map(u=>`<option value="${E(u)}">`).join("")}</datalist>
+
+  <div class="card">
+    <h2>Ajouter rapidement un produit</h2>
+    <div class="g2">
+      <div><label>Catégorie</label><input id="nc" list="cats" value="${E(newCat)}" placeholder="ex. Éclairage & sécurité" oninput="newCat=this.value;refreshSubDatalist()"></div>
+      <div><label>Sous-catégorie</label><input id="nsc" list="subs" value="${E(newSub)}" placeholder="ex. Spots LED" oninput="newSub=this.value"></div>
+    </div>
+    <div class="g3" style="margin-top:4px">
+      <div style="grid-column:span 2"><label>Désignation du produit / prestation</label><input id="nd" value="${E(newDes)}" placeholder="ex. Spot LED encastrable 7W 3000K IP65" oninput="newDes=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddLib()}"></div>
+      <div class="g2">
+        <div><label>Unité</label><input id="nu" list="units" value="${E(newUnit)}" oninput="newUnit=this.value"></div>
+        <div><label>Prix HT (€)</label><input id="np" type="number" step="any" value="${newPrice}" oninput="newPrice=num(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddLib()}"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="p" onclick="quickAddLib()">Ajouter à la bibliothèque</button>
+      <button onclick="clearQuickLib()">Vider les champs</button>
+    </div>
+    <p style="font-size:12px;color:var(--mut);margin:6px 0 0">Astuce : la catégorie et la sous-catégorie restent conservées après ajout pour enchaîner plusieurs produits d’une même famille.</p>
+  </div>
+
+  <p style="margin:12px 0 10px">Modifiez directement vos articles ci-dessous. Les prix à 0 € sont à compléter.</p>
+  <table class="sv">
+    <tr><th>Catégorie</th><th>Sous-catégorie</th><th>Désignation</th><th>Unité</th><th>Prix HT</th><th></th></tr>
+    ${[...S.lib.keys()].sort((a,b)=>S.lib[a].c.localeCompare(S.lib[b].c,"fr")||S.lib[a].sc.localeCompare(S.lib[b].sc,"fr")||S.lib[a].d.localeCompare(S.lib[b].d,"fr")).map(i=>{
+      const x=S.lib[i];
+      return `<tr>
+        <td><input list="cats" value="${E(x.c)}" aria-label="Catégorie" oninput="setLb(${i},'c',this.value)"></td>
+        <td><input list="subs" value="${E(x.sc)}" aria-label="Sous-catégorie" oninput="setLb(${i},'sc',this.value)"></td>
+        <td><input value="${E(x.d)}" aria-label="Désignation" oninput="setLb(${i},'d',this.value)"></td>
+        <td><input list="units" value="${E(x.u)}" aria-label="Unité" oninput="setLb(${i},'u',this.value)"></td>
+        <td><input type="number" step="any" value="${x.p}" aria-label="Prix HT" oninput="setLb(${i},'p',num(this.value))"></td>
+        <td><button onclick="delLb(${i})">Supprimer</button></td>
+      </tr>`;
+    }).join("")}
+  </table>${kitsHtml()}`;
+}
+function refreshSubDatalist(){
+  const dl=$("subs");if(!dl)return;
+  const subs=getSubs(newCat.trim()||"__ALL__");
+  dl.innerHTML=subs.map(s=>`<option value="${E(s)}">`).join("");
+}
+function quickAddLib(){
+  const c=(newCat||"").trim()||"Sans catégorie";
+  const sc=(newSub||"").trim()||"Général";
+  const d=(newDes||"").trim();
+  const u=(newUnit||"").trim()||"U";
+  const p=num(newPrice);
+  if(!d)return toast("Saisissez d’abord la désignation du produit.");
+  S.lib.push({c,sc,d,u,p});
+  libCat=c;libSub=sc;
+  newCat=c;newSub=sc;newDes="";
+  save();lb();
+  const inp=$("nd");if(inp)inp.focus();
+  toast("Ajouté dans "+c+" › "+sc+" : "+d);
+}
+function clearQuickLib(){newDes="";newPrice=0;lb()}
 function setLb(i,k,v){S.lib[i][k]=v;save()}
+function addLb(){S.lib.push({c:newCat||"Sans catégorie",sc:newSub||"Général",d:"",u:"U",p:0});save();lb()}
+function delLb(i){S.lib.splice(i,1);save();lb()}
+
 async function bk(){
   const name="sauvegarde-immotech67_"+today()+".json";
   const data=JSON.stringify(S,null,2);
@@ -220,7 +395,7 @@ async function bk(){
     toast("Sauvegarde téléchargée : "+name);
   }catch(e){toast("Sauvegarde impossible sur cet appareil.")}
 }
-function rs(i){const f=i.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(!o.docs||!o.docs.length||!o.lib)throw 0;try{localStorage.setItem("imm.prev",localStorage.getItem("imm")||"")}catch(e){}S=o;if(!S.cl)S.cl=[];if(!S.kits)S.kits=[];save();view("e");toast("Sauvegarde restaurée : elle remplace les données de cet appareil.")}).catch(()=>toast("Fichier de sauvegarde invalide.")).finally(()=>{i.value=""})}
+function rs(i){const f=i.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(!o.docs||!o.docs.length||!o.lib)throw 0;try{localStorage.setItem("imm.prev",localStorage.getItem("imm")||"")}catch(e){}S=o;if(!S.cl)S.cl=[];if(!S.kits)S.kits=[];normLib();save();view("e");toast("Sauvegarde restaurée : elle remplace les données de cet appareil.")}).catch(()=>toast("Fichier de sauvegarde invalide.")).finally(()=>{i.value=""})}
 function dicCard(){return `<div class="card"><h2>Dictée / Saisie rapide</h2><textarea id="dt" rows="3" aria-label="Texte du devis dicté" placeholder="Ex. 18 prises 16 A, 12 spots LED, 1 tableau 5 rangées"></textarea><div class="row"><button onclick="mic(this,v=>{$('dt').value=($('dt').value+' '+v).trim()})" title="Dicter">🎤</button><button class="p" id="db1" onclick="dic()">Analyser et ajouter</button></div><p style="font-size:12px;color:var(--mut);margin:6px 0 0">Place les articles reconnus de la bibliothèque (ou en crée dans Divers). Relisez toujours les quantités et les prix.</p></div>`}
 async function dic(){
   const tx=$("dt").value.trim();if(!tx)return toast("Dictez ou saisissez d’abord le devis.");
@@ -236,34 +411,32 @@ async function dic(){
       const words=norm(label).split(/\s+/).filter(w=>w.length>2);
       let best=null,score=0;
       S.lib.forEach((x,i)=>{
-        const hay=norm(x.d+" "+x.c);
+        const hay=norm(x.d+" "+x.c+" "+x.sc);
         let sc=0;words.forEach(w=>{if(hay.includes(w))sc++});
         if(sc>score){score=sc;best=i}
       });
       L.push(best!==null&&score>=1?{i:best,q}:{i:null,q,d:label,u:"U"});
     });
     const d=cur();let n=0;
-    L.forEach(l=>{const x=Number.isInteger(l.i)?S.lib[l.i]:null,t=x?(x.c||"Divers"):"Divers";let s=d.sections.find(z=>z.t===t);if(!s){s={t,l:[]};d.sections.push(s)}s.l.push(x?{d:x.d,q:num(l.q)||1,u:x.u,p:x.p}:{d:String(l.d||""),q:num(l.q)||1,u:String(l.u||"U"),p:0});n++});
-    dr();ed();toast(n?n+" ligne(s) ajoutée(s). Relisez quantités et prix.":"Aucun article reconnu.")
+    L.forEach(l=>{const x=Number.isInteger(l.i)?S.lib[l.i]:null,t=x?(x.sc||x.c||"Divers"):"Divers";let s=d.sections.find(z=>z.t===t);if(!s){s={t,l:[]};d.sections.push(s)}s.l.push(x?{d:x.d,q:num(l.q)||1,u:x.u,p:x.p}:{d:String(l.d||""),q:num(l.q)||1,u:String(l.u||"U"),p:0});n++});
+    dr();rerenderEd();toast(n?n+" ligne(s) ajoutée(s). Relisez quantités et prix.":"Aucun article reconnu.")
   }catch(e){toast("L’analyse a échoué. Réessayez.")}
   finally{const b2=$("db1");if(b2){b2.disabled=false;b2.textContent="Analyser et ajouter"}}
 }
-function addLb(){S.lib.push({c:"",d:"",u:"U",p:0});save();lb()}
-function delLb(i){S.lib.splice(i,1);save();lb()}
 if(!S.cl){S.cl=[];S.docs.forEach(d=>{if(d.client&&!S.cl.some(c=>c.nom===d.client)){const c={id:"c"+S.cl.length+Date.now().toString(36),nom:d.client,det:d.cdet||"",adr:"",siret:"",mail:"",tel:""};S.cl.push(c);d.cid=c.id}});save()}
 const cx=d=>{const k=S.cl.find(c=>c.id===d.cid);return k?(k.adr?"<br>"+E(k.adr):"")+(k.siret?"<br>SIRET : "+E(k.siret):""):""};
 function clSel(d){return `<label>Client du carnet</label><div class="dl"><select aria-label="Client du carnet" onchange="pickCl(this.value)"><option value="">Choisir un client…</option>${[...S.cl].sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<option value="${c.id}"${c.id===d.cid?" selected":""}>${E(c.nom)}</option>`).join("")}</select><button onclick="addCl()" title="Enregistrer ce client dans le carnet">Enregistrer</button></div>`}
-function pickCl(id){const d=cur(),c=S.cl.find(x=>x.id===id);if(!c)return;d.cid=id;d.client=c.nom;d.cdet=c.det;if(!d.site&&c.adr)d.site=c.adr;dr();ed()}
-function addCl(){const d=cur();if(!d.client.trim())return toast("Saisissez d’abord le nom du client.");let c=S.cl.find(x=>x.nom===d.client);if(!c){c={id:"c"+Date.now().toString(36),nom:d.client,det:d.cdet,adr:"",siret:"",mail:"",tel:""};S.cl.push(c)}d.cid=c.id;dr();ed();toast("Client enregistré. Complétez sa fiche dans l’onglet Clients.")}
+function pickCl(id){const d=cur(),c=S.cl.find(x=>x.id===id);if(!c)return;d.cid=id;d.client=c.nom;d.cdet=c.det;if(!d.site&&c.adr)d.site=c.adr;dr();rerenderEd()}
+function addCl(){const d=cur();if(!d.client.trim())return toast("Saisissez d’abord le nom du client.");let c=S.cl.find(x=>x.nom===d.client);if(!c){c={id:"c"+Date.now().toString(36),nom:d.client,det:d.cdet,adr:"",siret:"",mail:"",tel:""};S.cl.push(c)}d.cid=c.id;dr();rerenderEd();toast("Client enregistré. Complétez sa fiche dans l’onglet Clients.")}
 function cls(){const cnt=id=>S.docs.filter(d=>d.cid===id).length,f=(c,k,t)=>`<div><label>${t}</label><input value="${E(c[k])}" oninput="setCl('${c.id}','${k}',this.value)"></div>`;
 $("sv").innerHTML=`<p style="margin:0 0 10px">Créez un client une seule fois. Il se choisit ensuite dans chaque devis, et son adresse et son SIRET s’affichent sur le document.</p>${[...S.cl].sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<div class="card"><div class="g2">${f(c,"nom","Nom ou société")}${f(c,"det","Détail (ex. ERP / Bureau)")}${f(c,"adr","Adresse")}${f(c,"siret","SIRET")}${f(c,"mail","E-mail")}${f(c,"tel","Téléphone")}</div><div class="row"><button class="p" onclick="nouveauPour('${c.id}')">Nouveau devis</button><button onclick="lookup('${c.id}')">Rechercher en ligne</button><button onclick="delCl('${c.id}')">Supprimer</button><small style="align-self:center;color:var(--mut)">${cnt(c.id)} document(s)</small></div><div id="lk-${c.id}"></div></div>`).join("")}<div class="row"><button class="p" onclick="newCl()">Ajouter un client</button></div>`}
 function setCl(id,k,v){const c=S.cl.find(x=>x.id===id);c[k]=v;S.docs.forEach(d=>{if(d.cid===id){if(k==="nom")d.client=v;if(k==="det")d.cdet=v}});save()}
-if(!S.kits){S.kits=SAMPLE.map((s,i)=>({id:"k"+i,nom:s[0],l:s[1].map(l=>({d:l[0],q:l[1],u:l[2],p:l[3]}))}));save()}
+if(!S.kits){S.kits=SAMPLE.map((s,i)=>({id:"k"+i,nom:s[1]||s[0],l:s[2].map(l=>({d:l[0],q:l[1],u:l[2],p:l[3]}))}));save()}
 let kitSel="",kitMul=1;
 function kitCard(){if(!S.kits.length)return `<div class="card"><h2>Kits d’articles</h2><p style="font-size:13px;color:var(--mut)">Aucun kit. Dans une section, touchez « Enregistrer comme kit ».</p></div>`;if(!S.kits.some(k=>k.id===kitSel))kitSel=S.kits[0].id;
 return `<div class="card"><h2>Kits d’articles</h2><div class="g2"><div><label>Kit</label><select aria-label="Kit" onchange="kitSel=this.value">${S.kits.map(k=>`<option value="${k.id}"${k.id===kitSel?" selected":""}>${E(k.nom)} (${k.l.length} lignes)</option>`).join("")}</select></div><div><label>Multiplier les quantités</label><input type="number" step="any" value="${kitMul}" aria-label="Multiplicateur" oninput="kitMul=num(this.value)||1"></div></div><div class="row"><button class="p" onclick="addKit()">Ajouter le kit au devis</button></div></div>`}
-function addKit(){const k=S.kits.find(x=>x.id===kitSel),d=cur(),y=scrollY;if(!k)return;const m=kitMul||1;d.sections.push({t:k.nom,l:k.l.map(l=>({d:l.d,q:l.q*m,u:l.u,p:l.p}))});dr();ed();scrollTo(0,y);toast("Kit ajouté : "+k.nom+" ("+k.l.length+" lignes)")}
-function saveKit(i){const s=cur().sections[i];if(!s.t.trim()||!s.l.length)return toast("Donnez un titre à la section et ajoutez des lignes.");const l=s.l.map(x=>({d:x.d,q:x.q,u:x.u,p:x.p}));let k=S.kits.find(x=>x.nom===s.t);if(k)k.l=l;else{k={id:"k"+Date.now().toString(36),nom:s.t,l};S.kits.push(k)}kitSel=k.id;save();const y=scrollY;ed();scrollTo(0,y);toast("Kit enregistré : "+s.t)}
+function addKit(){const k=S.kits.find(x=>x.id===kitSel),d=cur();if(!k)return;const m=kitMul||1;d.sections.push({t:k.nom,l:k.l.map(l=>({d:l.d,q:l.q*m,u:l.u,p:l.p}))});dr();rerenderEd();toast("Kit ajouté : "+k.nom+" ("+k.l.length+" lignes)")}
+function saveKit(i){const s=cur().sections[i];if(!s.t.trim()||!s.l.length)return toast("Donnez un titre à la section et ajoutez des lignes.");const l=s.l.map(x=>({d:x.d,q:x.q,u:x.u,p:x.p}));let k=S.kits.find(x=>x.nom===s.t);if(k)k.l=l;else{k={id:"k"+Date.now().toString(36),nom:s.t,l};S.kits.push(k)}kitSel=k.id;save();rerenderEd();toast("Kit enregistré : "+s.t)}
 function kitsHtml(){return `<h2 style="margin:20px 0 8px;font-size:15px">Kits d’articles</h2><p style="margin:0 0 10px;color:var(--mut)">Un kit est une section complète réutilisable. Pour le modifier, ajustez la section dans un devis puis enregistrez-la de nouveau sous le même nom.</p><table class="sv"><tr><th>Nom</th><th>Lignes</th><th>Total HT</th><th></th></tr>${S.kits.map(k=>`<tr><td><input value="${E(k.nom)}" aria-label="Nom du kit" oninput="renKit('${k.id}',this.value)"></td><td>${k.l.length}</td><td>${eur(k.l.reduce((s,l)=>s+l.q*l.p,0))}</td><td><button onclick="delKit('${k.id}')">Supprimer</button></td></tr>`).join("")}</table>`}
 function renKit(id,v){S.kits.find(k=>k.id===id).nom=v;save()}
 function delKit(id){if(S.pendK!==id){S.pendK=id;return toast("Appuyez encore sur Supprimer pour confirmer.")}S.pendK=null;S.kits=S.kits.filter(k=>k.id!==id);save();lb()}
