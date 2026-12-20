@@ -27,6 +27,8 @@ main{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:16px;padding
 .card h2{font-size:15px;margin:0 0 8px}
 label{display:block;font-size:12px;color:var(--mut);margin:6px 0 2px}
 input,select,textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+.chk{display:flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer}
+.chk input{width:auto;margin:0}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .ln{display:grid;grid-template-columns:1fr 56px 64px 78px 34px;gap:4px;margin:6px 0;align-items:center}
@@ -112,7 +114,8 @@ table.sv th,table.sv td{padding:8px;border-bottom:1px solid var(--line);text-ali
 const $=s=>document.getElementById(s);
 const E=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const eur=n=>n.toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
-const fd=s=>{try{return new Date(s+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}catch(e){return s}};
+const fd=s=>{if(!s)return"";try{return new Date(s+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}catch(e){return s}};
+const toSiren=v=>{const d=String(v||"").replace(/\D/g,"");return d.length>=9?d.slice(0,9):d};
 const LOGO_SRC="./logo-immotech67-vecto.png";
 const BOLT='<svg width="64" height="64" viewBox="0 0 64 64"><path d="M4 56V10l14 20 14-20v46" fill="none" stroke="#0f2457" stroke-width="9" stroke-linejoin="round"/><path d="M46 4 32 32h10L36 60 58 26H46z" fill="#f26a1b"/></svg>';
 const DEC_DEFAULT="VHV Assurances France (via CBA Assurance) - Contrat n° FR13-RCD26P03585 - Validité : 24/11/2026 au 31/12/2027 - France";
@@ -132,7 +135,7 @@ const mk=(a)=>a.map(s=>({t:s[0],l:s[2].map(l=>({d:l[0],q:l[1],u:l[2],p:l[3]}))})
 let S;
 try{S=JSON.parse(localStorage.getItem("imm")||"null")}catch(e){S=null}
 if(!S||!S.docs||!S.docs.length){S={n:{d:44,f:0},cur:"a",co:{nom:"Memet Aydemir",tel:"07 69 69 59 69",mail:"m.aydemir@immotech67.fr",siret:"105 511 810 00019",tva:"FR95105511810",iban:"FR7616958000012598512833355",bic:"QNTOFRP1XXX",dec:DEC_DEFAULT},
-docs:[{id:"a",part:"devis",num:"2026-044",ref:"",title:"ERP / BUREAU - Commerce 85m²",client:"Commerce - Bureau",cdet:"ERP / Bureau - Surface : 85 m²",site:"À définir - Strasbourg (67)",date:"2026-05-12",valid:30,tva:20,pct:30,st:"Brouillon",sections:mk(SAMPLE)}]}}
+docs:[{id:"a",part:"devis",num:"2026-044",ref:"",title:"ERP / BUREAU - Commerce 85m²",client:"Commerce - Bureau",cdet:"ERP / Bureau - Surface : 85 m²",siren:"",site:"À définir - Strasbourg (67)",livDiff:false,livAdr:"",opNature:"Mixte",prestaDate:"",date:"2026-05-12",valid:30,tva:20,pct:30,st:"Brouillon",sections:mk(SAMPLE)}]}}
 if(S.co){
   if(!S.co.siret)S.co.siret="105 511 810 00019";
   if(!S.co.tva)S.co.tva="FR95105511810";
@@ -140,16 +143,31 @@ if(S.co){
   if(!S.co.bic)S.co.bic="QNTOFRP1XXX";
   if(!S.co.dec)S.co.dec=DEC_DEFAULT;
 }
+function normDocs(){
+  if(!S||!Array.isArray(S.docs))return;
+  S.docs.forEach(d=>{
+    if(d.siren===undefined)d.siren="";
+    if(d.livDiff===undefined)d.livDiff=false;
+    if(d.livAdr===undefined)d.livAdr="";
+    if(!d.opNature)d.opNature="Mixte";
+    if(d.prestaDate===undefined)d.prestaDate="";
+  });
+}
+normDocs();
 const save=()=>{try{localStorage.setItem("imm",JSON.stringify(S))}catch(e){}};
 const cur=()=>S.docs.find(d=>d.id===S.cur)||S.docs[0];
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?0:n};
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",4000)}
 function tot(d){let ht=0;d.sections.forEach(s=>s.l.forEach(l=>ht+=l.q*l.p));const tva=ht*d.tva/100,ttc=ht+tva;return{ht,tva,ttc,ac:ttc*d.pct/100}}
-function paper(){const d=cur();touch(d);const t=tot(d),f=d.part!=="devis",lab=f?"FACTURE":"DEVIS",c=S.co;
+function paper(){const d=cur();normDocs();touch(d);const t=tot(d),f=d.part!=="devis",lab=f?"FACTURE":"DEVIS",c=S.co;
+const kCl=S.cl?S.cl.find(x=>x.id===d.cid):null;
+const sirenVal=toSiren(d.siren||(kCl&&(kCl.siren||toSiren(kCl.siret)))||"");
+const livHtml=(d.livDiff&&String(d.livAdr||"").trim())?`<br><b>Livraison :</b> ${E(d.livAdr.trim())}`:"";
+const prestaHtml=d.prestaDate?`<br>Date de prestation : <b>${fd(d.prestaDate)}</b>`:"";
 const logoHtml=`<img src="${E(LOGO_SRC)}" alt="IMMOTECH67" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none;gap:10px;align-items:center">${BOLT}<div><div class="wm">IMMOTECH<b>67</b></div><small>ÉLECTRICITÉ • ÉLECTRICITÉ GÉNÉRALE</small><small>BÂTIMENT - TERTIAIRE - ERP</small></div></div>`;
 let h=`<div class="hd"><div class="lg">${logoHtml}</div><div class="ct"><b>${E(c.nom)}</b><b style="font-size:16px">${E(c.tel)}</b>${E(c.mail)}<br>Strasbourg<br>Électricien - Installation et dépannage</div></div>
 <div class="bar"><span>${lab}</span><em>N° ${E(d.num)}</em><i>${E(d.title)}</i></div>
-<div class="bx"><div><h6>CLIENT</h6><b>${E(d.client)}</b>${E(d.cdet)}${cx(d)}</div><div><h6>ADRESSE DU CHANTIER</h6>${E(d.site)}</div><div><h6>DATE</h6>Date d’émission :<b>${fd(d.date)}</b>${f?"Paiement : à réception / max. 30 j":"Validité : "+d.valid+" jours"}</div><div><h6>RÉFÉRENCE</h6><b>${f?"Facture":"Devis"} N° ${E(d.num)}</b>${d.ref?"Devis N° "+E(d.ref)+"<br>":""}Page 1 / <span class="pn"></span></div></div>`;
+<div class="bx"><div><h6>CLIENT</h6><b>${E(d.client)}</b>${E(d.cdet)}${sirenVal?"<br>SIREN : <b>"+E(sirenVal)+"</b>":""}${cx(d,sirenVal)}</div><div><h6>ADRESSE DU CHANTIER</h6>${E(d.site)}${livHtml}</div><div><h6>DATE</h6>Date d’émission :<b>${fd(d.date)}</b>${prestaHtml}<br>${f?"Paiement : à réception / max. 30 j":"Validité : "+d.valid+" jours"}</div><div><h6>RÉFÉRENCE</h6><b>${f?"Facture":"Devis"} N° ${E(d.num)}</b>${d.ref?"Devis N° "+E(d.ref)+"<br>":""}Nature : <b>${E(d.opNature||"Mixte")}</b><br>Page 1 / <span class="pn"></span></div></div>`;
 d.sections.forEach((s,i)=>{let st=0;h+=`<div class="sc"><div class="sh"><span>${i+1}</span>${E(s.t)}</div><table><tr><th>Désignation</th><th>Qté</th><th>U</th><th>P.U. HT</th><th>Total HT</th></tr>`;
 s.l.forEach(l=>{const m=l.q*l.p;st+=m;h+=`<tr><td>${E(l.d)}</td><td>${l.q}</td><td>${E(l.u)}</td><td>${eur(l.p)}</td><td>${eur(m)}</td></tr>`});
 h+=`<tr class="stt"><td colspan="4">Sous-total HT</td><td>${eur(st)}</td></tr></table></div>`});
@@ -165,12 +183,19 @@ const rib=(c.iban||c.bic)?`<div class="rib"><b>Coordonnées bancaires (Qonto) :<
 h+=`<div class="ft"><div><div class="cd"><b>CONDITIONS</b><ul>${cd}${c.dec?`<li>Assurance décennale : ${E(c.dec)}</li>`:""}</ul></div>${rib}${f?"":'<p style="margin-top:14px"><b>Bon pour accord, signature et cachet :</b> ............................................</p>'}<p>${f?"Facture":"Devis"} établi par ${E(c.nom)} - IMMOTECH67 - Strasbourg</p></div><div class="tt">${tt}</div></div>
 <div class="pf"><span><b>IMMOTECH67</b> - Électricité générale - Strasbourg</span><span>SIRET : ${E(c.siret||"à compléter")}<br>TVA intracommunautaire : ${E(c.tva||"à compléter")}</span><span>${lab} N° ${E(d.num)} - ${new Date(d.date+"T12:00:00").toLocaleDateString("fr-FR")} - Page <span class="pn"></span>/<span class="pn"></span></span></div>`;
 $("ms").innerHTML=h;const R=paginate();$("pp").innerHTML=h;const sc=$("pp").querySelectorAll(".sc");R.br.forEach(i=>(i==="f"?$("pp").querySelector(".ft"):sc[i]).classList.add("pb"));$("pp").querySelectorAll(".pn").forEach(e=>e.textContent=R.pg);$("ms").innerHTML="";document.title=slug(d.client)+"_"+fname(d)}
-function ed(){const d=cur();touch(d);const c=S.co,f=d.part!=="devis";
+function ed(){const d=cur();normDocs();touch(d);const c=S.co,f=d.part!=="devis";
 let h=`<div class="card"><h2>${f?"Facture":"Devis"} N° ${E(d.num)}</h2>${clSel(d)}
 <label>Titre du chantier</label><input value="${E(d.title)}" oninput="setF('title',this.value)">
 <div class="g2"><div><label>Client</label><input value="${E(d.client)}" oninput="setF('client',this.value)"></div><div><label>Détail client</label><input value="${E(d.cdet)}" oninput="setF('cdet',this.value)"></div></div>
+<div class="g2">
+  <div><label>SIREN client (9 chiffres)</label><input value="${E(d.siren||'')}" placeholder="ex. 123456789" maxlength="11" oninput="setF('siren',toSiren(this.value));this.value=cur().siren"></div>
+  <div><label>Nature de l’opération</label><select onchange="setF('opNature',this.value)">${["Mixte","Services","Biens"].map(v=>`<option value="${v}"${v===(d.opNature||"Mixte")?" selected":""}>${v}</option>`).join("")}</select></div>
+</div>
 <label>Adresse du chantier</label><input value="${E(d.site)}" oninput="setF('site',this.value)">
-<div class="g2"><div><label>Date d’émission</label><input type="date" value="${E(d.date)}" oninput="cur().auto=false;setF('date',this.value)">${d.st==="Brouillon"?`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto"${d.auto!==false?" checked":""} onchange="cur().auto=this.checked;dr();rerenderEd()">Date automatique jusqu’à l’envoi</label>`:""}</div><div><label>Validité (jours)</label><input value="${d.valid}" oninput="setF('valid',num(this.value))"></div>
+<label class="chk"><input type="checkbox"${d.livDiff?" checked":""} onchange="setF('livDiff',this.checked);rerenderEd(this.checked?'#livAdrInput':null)"><span>Adresse de livraison différente</span></label>
+${d.livDiff?`<div><label>Adresse de livraison</label><input id="livAdrInput" value="${E(d.livAdr||'')}" placeholder="Adresse complète de livraison" oninput="setF('livAdr',this.value)"></div>`:""}
+<div class="g2"><div><label>Date d’émission</label><input type="date" value="${E(d.date)}" oninput="cur().auto=false;setF('date',this.value)">${d.st==="Brouillon"?`<label class="chk"><input type="checkbox"${d.auto!==false?" checked":""} onchange="cur().auto=this.checked;dr();rerenderEd()"><span>Date automatique jusqu’à l’envoi</span></label>`:""}</div><div><label>Date de prestation / livraison</label><input type="date" value="${E(d.prestaDate||'')}" oninput="setF('prestaDate',this.value)"></div></div>
+<div class="g2"><div><label>Validité (jours)</label><input value="${d.valid}" oninput="setF('valid',num(this.value))"></div>
 <div><label>TVA</label><select onchange="setF('tva',num(this.value))">${[20,10,5.5,0].map(v=>`<option value="${v}"${v===d.tva?" selected":""}>${v} %</option>`).join("")}</select></div><div><label>Acompte signature (%)</label><input value="${d.pct}" oninput="setF('pct',num(this.value))"></div></div>
 <div class="row"><button class="p" onclick="mkFac('acompte')">Facture d’acompte</button><button onclick="mkFac('solde')">Facture de solde</button><button onclick="mkFac('total')">Facture complète</button><button onclick="nouveau()">Nouveau devis</button></div>
 <p style="font-size:12px;color:var(--mut);margin:8px 0 0">PDF : touchez <b>Imprimer / PDF</b> (en haut), puis choisissez « Enregistrer au format PDF » sur PC, Mac, iPhone ou Android.</p></div>`;
@@ -220,8 +245,8 @@ function delS(i){
 function mic(b,fn){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast("La dictée vocale n’est pas disponible sur ce navigateur. Essayez Chrome, Edge ou Safari.");
 const r=new R();r.lang="fr-FR";b.classList.add("on");r.onresult=e=>fn(e.results[0][0].transcript);r.onend=()=>b.classList.remove("on");r.onerror=()=>toast("Dictée interrompue. Autorisez le micro puis réessayez.");try{r.start()}catch(e){b.classList.remove("on")}}
 const uid=()=>"d"+Date.now().toString(36);
-function nouveau(){S.n.d++;const d={id:uid(),part:"devis",num:"2026-"+String(S.n.d).padStart(3,"0"),ref:"",title:"",client:"",cdet:"",site:"",date:today(),valid:30,tva:20,pct:30,st:"Brouillon",sections:[{t:"Nouvelle section",l:[{d:"",q:1,u:"U",p:0}]}]};S.docs.push(d);S.cur=d.id;save();view("e")}
-function mkFac(part){const o=cur();S.n.f++;const d=JSON.parse(JSON.stringify(o));d.id=uid();d.part=part;d.ref=o.part==="devis"?o.num:o.ref;d.num="F-2026-"+String(S.n.f).padStart(3,"0");d.st="Brouillon";d.date=today();S.docs.push(d);S.cur=d.id;save();view("e");toast("Facture "+d.num+" créée à partir du devis.")}
+function nouveau(){S.n.d++;const d={id:uid(),part:"devis",num:"2026-"+String(S.n.d).padStart(3,"0"),ref:"",title:"",client:"",cdet:"",siren:"",site:"",livDiff:false,livAdr:"",opNature:"Mixte",prestaDate:"",date:today(),valid:30,tva:20,pct:30,st:"Brouillon",sections:[{t:"Nouvelle section",l:[{d:"",q:1,u:"U",p:0}]}]};S.docs.push(d);S.cur=d.id;save();view("e")}
+function mkFac(part){const o=cur();S.n.f++;const d=JSON.parse(JSON.stringify(o));d.id=uid();d.part=part;d.ref=o.part==="devis"?o.num:o.ref;d.num="F-2026-"+String(S.n.f).padStart(3,"0");d.st="Brouillon";d.date=today();if(!d.prestaDate)d.prestaDate=today();S.docs.push(d);S.cur=d.id;save();view("e");toast("Facture "+d.num+" créée à partir du devis.")}
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 function touch(d){if(d.st==="Brouillon"&&d.auto!==false)d.date=today()}
 const slug=s=>(String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,""))||"sans-client";
@@ -232,7 +257,7 @@ if(pf.offsetTop+pf.offsetHeight-st>H&&ft.offsetTop>st+1){pg++;br.push("f")}
 return{pg,br}}
 function sv(){S.docs.forEach(touch);save();const g={};S.docs.forEach(d=>{const k=d.client||"Sans client";(g[k]=g[k]||[]).push(d)});
 $("sv").innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(k=>{const L=g[k].sort((a,b)=>b.date.localeCompare(a.date)||b.num.localeCompare(a.num)),n=L.length,tt=L.reduce((s,d)=>s+tot(d).ttc,0);
-return `<details open class="fd"><summary>📁 ${E(k)}<small>${n} document${n>1?"s":""} - ${eur(tt)} TTC</small></summary><div style="overflow-x:auto"><table class="sv"><tr><th>Date</th><th>Document</th><th>Chantier</th><th>Total TTC</th><th>Statut</th><th>Fichier PDF conseillé</th><th></th></tr>${L.map(d=>`<tr><td>${new Date(d.date+"T12:00:00").toLocaleDateString("fr-FR")}</td><td>${d.part==="devis"?"Devis":"Facture"+(d.part==="acompte"?" d’acompte":d.part==="solde"?" de solde":"")} ${E(d.num)}</td><td>${E(d.title)}</td><td>${eur(tot(d).ttc)}</td><td><select onchange="setSt('${d.id}',this.value)">${["Brouillon","Envoyé","Accepté","Payé"].map(s=>`<option${s===d.st?" selected":""}>${s}</option>`).join("")}</select></td><td><small>${E(slug(k)+"/"+fname(d))}.pdf</small></td><td><button onclick="S.cur='${d.id}';view('e')">Ouvrir</button> <button onclick="del('${d.id}')">Supprimer</button></td></tr>`).join("")}</table></div></details>`}).join("")}
+return `<details open class="fd"><summary>📁 ${E(k)}<small>${n} document${n>1?"s":""} - ${eur(tt)} TTC</small></summary><div style="overflow-x:auto"><table class="sv"><tr><th>Date</th><th>Document</th><th>Chantier</th><th>Nature</th><th>Total TTC</th><th>Statut</th><th>Fichier PDF conseillé</th><th></th></tr>${L.map(d=>`<tr><td>${new Date(d.date+"T12:00:00").toLocaleDateString("fr-FR")}</td><td>${d.part==="devis"?"Devis":"Facture"+(d.part==="acompte"?" d’acompte":d.part==="solde"?" de solde":"")} ${E(d.num)}</td><td>${E(d.title)}</td><td>${E(d.opNature||"Mixte")}</td><td>${eur(tot(d).ttc)}</td><td><select onchange="setSt('${d.id}',this.value)">${["Brouillon","Envoyé","Accepté","Payé"].map(s=>`<option${s===d.st?" selected":""}>${s}</option>`).join("")}</select></td><td><small>${E(slug(k)+"/"+fname(d))}.pdf</small></td><td><button onclick="S.cur='${d.id}';view('e')">Ouvrir</button> <button onclick="del('${d.id}')">Supprimer</button></td></tr>`).join("")}</table></div></details>`}).join("")}
 function setSt(id,v){const d=S.docs.find(x=>x.id===id);if(d.st==="Brouillon"&&v!=="Brouillon")touch(d);d.st=v;save();sv();const m=[!S.co.siret&&"SIRET",!S.co.tva&&"TVA",!S.co.dec&&"assurance décennale",!d.site&&"adresse du chantier",!d.client&&"client"].filter(Boolean);if(v==="Envoyé"&&m.length)toast("À compléter avant envoi : "+m.join(", "))}
 function del(id){if(S.docs.length<2)return toast("Gardez au moins un document.");if(S.pend!==id){S.pend=id;return toast("Appuyez encore sur Supprimer pour confirmer.")}S.pend=null;S.docs=S.docs.filter(d=>d.id!==id);S.cur=S.docs[0].id;save();sv()}
 function view(v){const e=v==="e";$("m").style.display=e?"":"none";$("sv").style.display=e?"none":"";[["e","t1"],["s","t2"],["b","t3"],["c","t4"]].forEach(([k,i])=>$(i).className=k===v?"act":"");if(e){ed();paper()}else if(v==="s")sv();else if(v==="b")lb();else cls()}
@@ -395,7 +420,7 @@ async function bk(){
     toast("Sauvegarde téléchargée : "+name);
   }catch(e){toast("Sauvegarde impossible sur cet appareil.")}
 }
-function rs(i){const f=i.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(!o.docs||!o.docs.length||!o.lib)throw 0;try{localStorage.setItem("imm.prev",localStorage.getItem("imm")||"")}catch(e){}S=o;if(!S.cl)S.cl=[];if(!S.kits)S.kits=[];normLib();save();view("e");toast("Sauvegarde restaurée : elle remplace les données de cet appareil.")}).catch(()=>toast("Fichier de sauvegarde invalide.")).finally(()=>{i.value=""})}
+function rs(i){const f=i.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(!o.docs||!o.docs.length||!o.lib)throw 0;try{localStorage.setItem("imm.prev",localStorage.getItem("imm")||"")}catch(e){}S=o;if(!S.cl)S.cl=[];if(!S.kits)S.kits=[];normDocs();normLib();save();view("e");toast("Sauvegarde restaurée : elle remplace les données de cet appareil.")}).catch(()=>toast("Fichier de sauvegarde invalide.")).finally(()=>{i.value=""})}
 function dicCard(){return `<div class="card"><h2>Dictée / Saisie rapide</h2><textarea id="dt" rows="3" aria-label="Texte du devis dicté" placeholder="Ex. 18 prises 16 A, 12 spots LED, 1 tableau 5 rangées"></textarea><div class="row"><button onclick="mic(this,v=>{$('dt').value=($('dt').value+' '+v).trim()})" title="Dicter">🎤</button><button class="p" id="db1" onclick="dic()">Analyser et ajouter</button></div><p style="font-size:12px;color:var(--mut);margin:6px 0 0">Place les articles reconnus de la bibliothèque (ou en crée dans Divers). Relisez toujours les quantités et les prix.</p></div>`}
 async function dic(){
   const tx=$("dt").value.trim();if(!tx)return toast("Dictez ou saisissez d’abord le devis.");
@@ -423,14 +448,20 @@ async function dic(){
   }catch(e){toast("L’analyse a échoué. Réessayez.")}
   finally{const b2=$("db1");if(b2){b2.disabled=false;b2.textContent="Analyser et ajouter"}}
 }
-if(!S.cl){S.cl=[];S.docs.forEach(d=>{if(d.client&&!S.cl.some(c=>c.nom===d.client)){const c={id:"c"+S.cl.length+Date.now().toString(36),nom:d.client,det:d.cdet||"",adr:"",siret:"",mail:"",tel:""};S.cl.push(c);d.cid=c.id}});save()}
-const cx=d=>{const k=S.cl.find(c=>c.id===d.cid);return k?(k.adr?"<br>"+E(k.adr):"")+(k.siret?"<br>SIRET : "+E(k.siret):""):""};
+if(!S.cl){S.cl=[];S.docs.forEach(d=>{if(d.client&&!S.cl.some(c=>c.nom===d.client)){const c={id:"c"+S.cl.length+Date.now().toString(36),nom:d.client,det:d.cdet||"",adr:"",siret:"",siren:toSiren(d.siren||""),mail:"",tel:""};S.cl.push(c);d.cid=c.id}});save()}
+S.cl.forEach(c=>{if(c.siren===undefined)c.siren=toSiren(c.siret||"")});
+const cx=(d,sirenShown)=>{
+  const k=S.cl.find(c=>c.id===d.cid);
+  const sCl=k?toSiren(k.siren||k.siret||""):"";
+  const extraSiren=(!sirenShown&&sCl)?"<br>SIREN : <b>"+E(sCl)+"</b>":"";
+  return k?(k.adr?"<br>"+E(k.adr):"")+extraSiren+(k.siret?"<br>SIRET : "+E(k.siret):""):""
+};
 function clSel(d){return `<label>Client du carnet</label><div class="dl"><select aria-label="Client du carnet" onchange="pickCl(this.value)"><option value="">Choisir un client…</option>${[...S.cl].sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<option value="${c.id}"${c.id===d.cid?" selected":""}>${E(c.nom)}</option>`).join("")}</select><button onclick="addCl()" title="Enregistrer ce client dans le carnet">Enregistrer</button></div>`}
-function pickCl(id){const d=cur(),c=S.cl.find(x=>x.id===id);if(!c)return;d.cid=id;d.client=c.nom;d.cdet=c.det;if(!d.site&&c.adr)d.site=c.adr;dr();rerenderEd()}
-function addCl(){const d=cur();if(!d.client.trim())return toast("Saisissez d’abord le nom du client.");let c=S.cl.find(x=>x.nom===d.client);if(!c){c={id:"c"+Date.now().toString(36),nom:d.client,det:d.cdet,adr:"",siret:"",mail:"",tel:""};S.cl.push(c)}d.cid=c.id;dr();rerenderEd();toast("Client enregistré. Complétez sa fiche dans l’onglet Clients.")}
-function cls(){const cnt=id=>S.docs.filter(d=>d.cid===id).length,f=(c,k,t)=>`<div><label>${t}</label><input value="${E(c[k])}" oninput="setCl('${c.id}','${k}',this.value)"></div>`;
-$("sv").innerHTML=`<p style="margin:0 0 10px">Créez un client une seule fois. Il se choisit ensuite dans chaque devis, et son adresse et son SIRET s’affichent sur le document.</p>${[...S.cl].sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<div class="card"><div class="g2">${f(c,"nom","Nom ou société")}${f(c,"det","Détail (ex. ERP / Bureau)")}${f(c,"adr","Adresse")}${f(c,"siret","SIRET")}${f(c,"mail","E-mail")}${f(c,"tel","Téléphone")}</div><div class="row"><button class="p" onclick="nouveauPour('${c.id}')">Nouveau devis</button><button onclick="lookup('${c.id}')">Rechercher en ligne</button><button onclick="delCl('${c.id}')">Supprimer</button><small style="align-self:center;color:var(--mut)">${cnt(c.id)} document(s)</small></div><div id="lk-${c.id}"></div></div>`).join("")}<div class="row"><button class="p" onclick="newCl()">Ajouter un client</button></div>`}
-function setCl(id,k,v){const c=S.cl.find(x=>x.id===id);c[k]=v;S.docs.forEach(d=>{if(d.cid===id){if(k==="nom")d.client=v;if(k==="det")d.cdet=v}});save()}
+function pickCl(id){const d=cur(),c=S.cl.find(x=>x.id===id);if(!c)return;d.cid=id;d.client=c.nom;d.cdet=c.det;const sr=toSiren(c.siren||c.siret||"");if(sr)d.siren=sr;if(!d.site&&c.adr)d.site=c.adr;dr();rerenderEd()}
+function addCl(){const d=cur();if(!d.client.trim())return toast("Saisissez d’abord le nom du client.");const sr=toSiren(d.siren||"");let c=S.cl.find(x=>x.nom===d.client);if(!c){c={id:"c"+Date.now().toString(36),nom:d.client,det:d.cdet,adr:"",siret:sr.length===9?sr:"",siren:sr,mail:"",tel:""};S.cl.push(c)}else if(sr&&!c.siren){c.siren=sr}d.cid=c.id;dr();rerenderEd();toast("Client enregistré. Complétez sa fiche dans l’onglet Clients.")}
+function cls(){const cnt=id=>S.docs.filter(d=>d.cid===id).length,f=(c,k,t)=>`<div><label>${t}</label><input value="${E(c[k]||'')}" oninput="setCl('${c.id}','${k}',this.value)"></div>`;
+$("sv").innerHTML=`<p style="margin:0 0 10px">Créez un client une seule fois. Il se choisit ensuite dans chaque devis, et son adresse, son SIREN et son SIRET s’affichent sur le document.</p>${[...S.cl].sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<div class="card"><div class="g2">${f(c,"nom","Nom ou société")}${f(c,"det","Détail (ex. ERP / Bureau)")}${f(c,"adr","Adresse")}${f(c,"siren","SIREN (9 chiffres)")}${f(c,"siret","SIRET (14 chiffres)")}${f(c,"mail","E-mail")}${f(c,"tel","Téléphone")}</div><div class="row"><button class="p" onclick="nouveauPour('${c.id}')">Nouveau devis</button><button onclick="lookup('${c.id}')">Rechercher en ligne</button><button onclick="delCl('${c.id}')">Supprimer</button><small style="align-self:center;color:var(--mut)">${cnt(c.id)} document(s)</small></div><div id="lk-${c.id}"></div></div>`).join("")}<div class="row"><button class="p" onclick="newCl()">Ajouter un client</button></div>`}
+function setCl(id,k,v){const c=S.cl.find(x=>x.id===id);const val=k==="siren"?toSiren(v):v;c[k]=val;if(k==="siret"&&!c.siren)c.siren=toSiren(val);S.docs.forEach(d=>{if(d.cid===id){if(k==="nom")d.client=c.nom;if(k==="det")d.cdet=c.det;if(k==="siren"||k==="siret")d.siren=toSiren(c.siren||c.siret||"")}});save()}
 if(!S.kits){S.kits=SAMPLE.map((s,i)=>({id:"k"+i,nom:s[1]||s[0],l:s[2].map(l=>({d:l[0],q:l[1],u:l[2],p:l[3]}))}));save()}
 let kitSel="",kitMul=1;
 function kitCard(){if(!S.kits.length)return `<div class="card"><h2>Kits d’articles</h2><p style="font-size:13px;color:var(--mut)">Aucun kit. Dans une section, touchez « Enregistrer comme kit ».</p></div>`;if(!S.kits.some(k=>k.id===kitSel))kitSel=S.kits[0].id;
@@ -440,7 +471,7 @@ function saveKit(i){const s=cur().sections[i];if(!s.t.trim()||!s.l.length)return
 function kitsHtml(){return `<h2 style="margin:20px 0 8px;font-size:15px">Kits d’articles</h2><p style="margin:0 0 10px;color:var(--mut)">Un kit est une section complète réutilisable. Pour le modifier, ajustez la section dans un devis puis enregistrez-la de nouveau sous le même nom.</p><table class="sv"><tr><th>Nom</th><th>Lignes</th><th>Total HT</th><th></th></tr>${S.kits.map(k=>`<tr><td><input value="${E(k.nom)}" aria-label="Nom du kit" oninput="renKit('${k.id}',this.value)"></td><td>${k.l.length}</td><td>${eur(k.l.reduce((s,l)=>s+l.q*l.p,0))}</td><td><button onclick="delKit('${k.id}')">Supprimer</button></td></tr>`).join("")}</table>`}
 function renKit(id,v){S.kits.find(k=>k.id===id).nom=v;save()}
 function delKit(id){if(S.pendK!==id){S.pendK=id;return toast("Appuyez encore sur Supprimer pour confirmer.")}S.pendK=null;S.kits=S.kits.filter(k=>k.id!==id);save();lb()}
-function newCl(){S.cl.push({id:"c"+Date.now().toString(36),nom:"Nouveau client",det:"",adr:"",siret:"",mail:"",tel:""});save();cls()}
+function newCl(){S.cl.push({id:"c"+Date.now().toString(36),nom:"Nouveau client",det:"",adr:"",siren:"",siret:"",mail:"",tel:""});save();cls()}
 function delCl(id){if(S.pendC!==id){S.pendC=id;return toast("Appuyez encore sur Supprimer pour confirmer.")}S.pendC=null;S.cl=S.cl.filter(c=>c.id!==id);S.docs.forEach(d=>{if(d.cid===id)delete d.cid});save();cls()}
 async function lookup(id){
   const c=S.cl.find(x=>x.id===id),box=$("lk-"+id);
@@ -454,18 +485,19 @@ async function lookup(id){
       L=(data.results||[]).slice(0,3).map(x=>({
         nom:x.nom_complet||x.nom_raison_sociale||"",
         adresse:(x.siege&&x.siege.adresse)||"",
+        siren:toSiren(x.siren||(x.siege&&x.siege.siret)||""),
         siret:(x.siege&&x.siege.siret)||"",
         mail:"",tel:"",
         source:x.siren?"https://annuaire-entreprises.data.gouv.fr/entreprise/"+x.siren:""
       }));
     }
     window._lk=window._lk||{};window._lk[id]=L;
-    box.innerHTML=L.length?`<div class="card" style="border-color:var(--or)"><b>Informations trouvées (API officielle data.gouv.fr) : à vérifier avant de les appliquer</b>${L.map((x,i)=>{const sir=String(x.siret||"").replace(/\D/g,""),src=String(x.source||"");return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b>${E(x.nom)}</b><br>${E(x.adresse)}<br>SIRET : ${E(sir||"non trouvé")}${sir&&sir.length!==14?" (format incorrect)":""}${src.startsWith("https://")?`<br><a href="${E(src)}" target="_blank" rel="noopener">Voir sur l’annuaire officiel</a>`:""}<div class="row"><button class="p" onclick="applyLk('${id}',${i})">Utiliser ces informations</button></div></div>`}).join("")}<p style="font-size:12px;color:var(--mut)">Source : <a href="https://annuaire-entreprises.data.gouv.fr/rechercher?terme=${encodeURIComponent(c.nom)}" target="_blank" rel="noopener">annuaire-entreprises.data.gouv.fr</a>.</p><button onclick="$('lk-${id}').innerHTML=''">Fermer</button></div>`:"<p>Aucune entreprise trouvée. Vérifiez le nom saisi.</p>"
+    box.innerHTML=L.length?`<div class="card" style="border-color:var(--or)"><b>Informations trouvées (API officielle data.gouv.fr) : à vérifier avant de les appliquer</b>${L.map((x,i)=>{const sir=String(x.siret||"").replace(/\D/g,""),srn=toSiren(x.siren||sir),src=String(x.source||"");return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b>${E(x.nom)}</b><br>${E(x.adresse)}<br>SIREN : ${E(srn||"non trouvé")}${srn&&srn.length!==9?" (format incorrect)":""} • SIRET : ${E(sir||"non trouvé")}${sir&&sir.length!==14?" (format incorrect)":""}${src.startsWith("https://")?`<br><a href="${E(src)}" target="_blank" rel="noopener">Voir sur l’annuaire officiel</a>`:""}<div class="row"><button class="p" onclick="applyLk('${id}',${i})">Utiliser ces informations</button></div></div>`}).join("")}<p style="font-size:12px;color:var(--mut)">Source : <a href="https://annuaire-entreprises.data.gouv.fr/rechercher?terme=${encodeURIComponent(c.nom)}" target="_blank" rel="noopener">annuaire-entreprises.data.gouv.fr</a>.</p><button onclick="$('lk-${id}').innerHTML=''">Fermer</button></div>`:"<p>Aucune entreprise trouvée. Vérifiez le nom saisi.</p>"
   }catch(e){box.innerHTML="";toast("La recherche en ligne a échoué. Vérifiez votre connexion internet.")}
 }
-function applyLk(id,i){const x=((window._lk||{})[id]||[])[i],c=S.cl.find(k=>k.id===id);if(!x||!c)return;const s=v=>String(v||"").trim(),sir=s(x.siret).replace(/\D/g,"");
-if(s(x.nom))c.nom=s(x.nom);if(s(x.adresse))c.adr=s(x.adresse);if(sir.length===14)c.siret=sir;if(s(x.mail)&&!c.mail)c.mail=s(x.mail);if(s(x.tel)&&!c.tel)c.tel=s(x.tel);
-S.docs.forEach(d=>{if(d.cid===id)d.client=c.nom});save();cls();toast("Informations appliquées. Relisez la fiche.")}
-function nouveauPour(id){const c=S.cl.find(x=>x.id===id);nouveau();const d=cur();d.cid=id;d.client=c.nom;d.cdet=c.det;if(c.adr)d.site=c.adr;save();ed();paper()}
+function applyLk(id,i){const x=((window._lk||{})[id]||[])[i],c=S.cl.find(k=>k.id===id);if(!x||!c)return;const s=v=>String(v||"").trim(),sir=s(x.siret).replace(/\D/g,""),srn=toSiren(x.siren||sir);
+if(s(x.nom))c.nom=s(x.nom);if(s(x.adresse))c.adr=s(x.adresse);if(srn.length===9)c.siren=srn;if(sir.length===14)c.siret=sir;if(s(x.mail)&&!c.mail)c.mail=s(x.mail);if(s(x.tel)&&!c.tel)c.tel=s(x.tel);
+S.docs.forEach(d=>{if(d.cid===id){d.client=c.nom;if(c.siren)d.siren=c.siren}});save();cls();toast("Informations appliquées. Relisez la fiche.")}
+function nouveauPour(id){const c=S.cl.find(x=>x.id===id);nouveau();const d=cur();d.cid=id;d.client=c.nom;d.cdet=c.det;const sr=toSiren(c.siren||c.siret||"");if(sr)d.siren=sr;if(c.adr)d.site=c.adr;save();ed();paper()}
 view("e");
 </script></body></html>
