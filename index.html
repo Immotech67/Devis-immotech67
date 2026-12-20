@@ -110,6 +110,7 @@ const E=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">
 const eur=n=>n.toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
 const fd=s=>{try{return new Date(s+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}catch(e){return s}};
 const BOLT='<svg width="64" height="64" viewBox="0 0 64 64"><path d="M4 56V10l14 20 14-20v46" fill="none" stroke="#0f2457" stroke-width="9" stroke-linejoin="round"/><path d="M46 4 32 32h10L36 60 58 26H46z" fill="#f26a1b"/></svg>';
+const DEC_DEFAULT="VHV Assurances France (via CBA Assurance) - Contrat n° FR13-RCD26P03585 - Validité : 24/11/2026 au 31/12/2027 - France";
 const SAMPLE=[["Tableau ERP",[["Tableau électrique 5 rangées - coffret TGBT / coffret modulaire équipé",1,"F",1850],["Disjoncteurs différentiels 30mA + disjoncteurs divisionnaires",1,"Ens.",650],["Parafoudre Type 2 + protections",1,"Ens.",220],["Repérage, étiquetage et mise en service du tableau",1,"Forfait",180]]],
 ["Éclairage secours",[["Bloc de secours BAES 45lm - autonomie 1h - ERP",6,"U",95],["Pose, raccordement et test d’autonomie",1,"Forfait",150]]],
 ["Prises bureaux",[["Prise 2P+T 16A - finition blanche - moulage / encastrement",18,"U",45],["Alimentation et câblage des circuits prises (3 circuits dédiés)",1,"Forfait",340]]],
@@ -119,13 +120,14 @@ const SAMPLE=[["Tableau ERP",[["Tableau électrique 5 rangées - coffret TGBT / 
 const mk=(a)=>a.map(s=>({t:s[0],l:s[1].map(l=>({d:l[0],q:l[1],u:l[2],p:l[3]}))}));
 let S;
 try{S=JSON.parse(localStorage.getItem("imm")||"null")}catch(e){S=null}
-if(!S||!S.docs||!S.docs.length){S={n:{d:44,f:0},cur:"a",co:{nom:"Memet Aydemir",tel:"07 69 69 59 69",mail:"m.aydemir@immotech67.fr",siret:"105 511 810 00019",tva:"FR95105511810",iban:"FR7616958000012598512833355",bic:"QNTOFRP1XXX",dec:""},
+if(!S||!S.docs||!S.docs.length){S={n:{d:44,f:0},cur:"a",co:{nom:"Memet Aydemir",tel:"07 69 69 59 69",mail:"m.aydemir@immotech67.fr",siret:"105 511 810 00019",tva:"FR95105511810",iban:"FR7616958000012598512833355",bic:"QNTOFRP1XXX",dec:DEC_DEFAULT},
 docs:[{id:"a",part:"devis",num:"2026-044",ref:"",title:"ERP / BUREAU - Commerce 85m²",client:"Commerce - Bureau",cdet:"ERP / Bureau - Surface : 85 m²",site:"À définir - Strasbourg (67)",date:"2026-05-12",valid:30,tva:20,pct:30,st:"Brouillon",sections:mk(SAMPLE)}]}}
 if(S.co){
   if(!S.co.siret)S.co.siret="105 511 810 00019";
   if(!S.co.tva)S.co.tva="FR95105511810";
   if(!S.co.iban)S.co.iban="FR7616958000012598512833355";
   if(!S.co.bic)S.co.bic="QNTOFRP1XXX";
+  if(!S.co.dec)S.co.dec=DEC_DEFAULT;
 }
 const save=()=>{try{localStorage.setItem("imm",JSON.stringify(S))}catch(e){}};
 const cur=()=>S.docs.find(d=>d.id===S.cur)||S.docs[0];
