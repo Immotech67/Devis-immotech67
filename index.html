@@ -57,6 +57,7 @@ table.sv th,table.sv td{padding:8px;border-bottom:1px solid var(--line);text-ali
 .stt td{background:#e8edf7;font-weight:700}
 .ft{display:grid;grid-template-columns:1fr 280px;gap:16px;margin-top:12px;align-items:start}
 .cd{background:#f2f5fb;border-left:4px solid #f26a1b;padding:8px 12px;font-size:11px}.cd ul{margin:4px 0 0;padding-left:16px}
+.rib{background:#f2f5fb;border:1px solid #d3daea;border-radius:4px;padding:8px 12px;font-size:11px;margin-top:8px;line-height:1.5}
 .tt div{display:flex;justify-content:space-between;padding:6px 12px;background:#e8edf7;border-bottom:1px solid #fff;font-weight:600}
 .tt .o{background:#f26a1b;color:#fff;font-size:18px;font-weight:800;padding:10px 12px}
 .pf{background:#0f2457;color:#fff;margin:14px -26px 0;padding:10px 26px;display:flex;justify-content:space-between;gap:12px;font-size:10px}
@@ -118,8 +119,14 @@ const SAMPLE=[["Tableau ERP",[["Tableau électrique 5 rangées - coffret TGBT / 
 const mk=(a)=>a.map(s=>({t:s[0],l:s[1].map(l=>({d:l[0],q:l[1],u:l[2],p:l[3]}))}));
 let S;
 try{S=JSON.parse(localStorage.getItem("imm")||"null")}catch(e){S=null}
-if(!S||!S.docs||!S.docs.length){S={n:{d:44,f:0},cur:"a",co:{nom:"Memet Aydemir",tel:"07 69 69 59 69",mail:"m.aydemir@immotech67.fr",siret:"",tva:"",dec:""},
+if(!S||!S.docs||!S.docs.length){S={n:{d:44,f:0},cur:"a",co:{nom:"Memet Aydemir",tel:"07 69 69 59 69",mail:"m.aydemir@immotech67.fr",siret:"105 511 810 00019",tva:"FR95105511810",iban:"FR7616958000012598512833355",bic:"QNTOFRP1XXX",dec:""},
 docs:[{id:"a",part:"devis",num:"2026-044",ref:"",title:"ERP / BUREAU - Commerce 85m²",client:"Commerce - Bureau",cdet:"ERP / Bureau - Surface : 85 m²",site:"À définir - Strasbourg (67)",date:"2026-05-12",valid:30,tva:20,pct:50,st:"Brouillon",sections:mk(SAMPLE)}]}}
+if(S.co){
+  if(!S.co.siret)S.co.siret="105 511 810 00019";
+  if(!S.co.tva)S.co.tva="FR95105511810";
+  if(!S.co.iban)S.co.iban="FR7616958000012598512833355";
+  if(!S.co.bic)S.co.bic="QNTOFRP1XXX";
+}
 const save=()=>{try{localStorage.setItem("imm",JSON.stringify(S))}catch(e){}};
 const cur=()=>S.docs.find(d=>d.id===S.cur)||S.docs[0];
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?0:n};
@@ -138,7 +145,8 @@ else if(d.part==="acompte")tt+=`<div><span>Total TTC</span><span>${eur(t.ttc)}</
 else if(d.part==="solde")tt+=`<div><span>Total TTC</span><span>${eur(t.ttc)}</span></div><div><span>Acompte déjà versé</span><span>− ${eur(t.ac)}</span></div><div class="o"><span>Solde à régler</span><span>${eur(t.ttc-t.ac)}</span></div>`;
 else tt+=`<div class="o"><span>Net à payer TTC</span><span>${eur(t.ttc)}</span></div>`;
 const cd=f?`<li>Facture payable à réception.</li><li>Pénalité de retard : 3 fois le taux d’intérêt légal ; indemnité forfaitaire de recouvrement : 40 €.</li><li>Garantie : pièces et main d’œuvre 2 ans.</li>`:`<li>Devis valable ${d.valid} jours à compter de la date d’émission.</li><li>Travaux réalisés selon les normes en vigueur (NF C 15-100, ERP).</li><li>Paiement : acompte ${d.pct} % à la commande, solde à réception du chantier.</li><li>Garantie : pièces et main d’œuvre 2 ans.</li>`;
-h+=`<div class="ft"><div><div class="cd"><b>CONDITIONS</b><ul>${cd}${c.dec?`<li>Assurance décennale : ${E(c.dec)}</li>`:""}</ul></div>${f?"":'<p style="margin-top:14px"><b>Bon pour accord, signature et cachet :</b> ............................................</p>'}<p>${f?"Facture":"Devis"} établi par ${E(c.nom)} - IMMOTECH67 - Strasbourg</p></div><div class="tt">${tt}</div></div>
+const rib=(c.iban||c.bic)?`<div class="rib"><b>Coordonnées bancaires (Qonto) :</b><br>${c.iban?`IBAN : <b>${E(c.iban)}</b><br>`:""}${c.bic?`BIC : <b>${E(c.bic)}</b>`:""}</div>`:"";
+h+=`<div class="ft"><div><div class="cd"><b>CONDITIONS</b><ul>${cd}${c.dec?`<li>Assurance décennale : ${E(c.dec)}</li>`:""}</ul></div>${rib}${f?"":'<p style="margin-top:14px"><b>Bon pour accord, signature et cachet :</b> ............................................</p>'}<p>${f?"Facture":"Devis"} établi par ${E(c.nom)} - IMMOTECH67 - Strasbourg</p></div><div class="tt">${tt}</div></div>
 <div class="pf"><span><b>IMMOTECH67</b> - Électricité générale - Strasbourg</span><span>SIRET : ${E(c.siret||"à compléter")}<br>TVA intracommunautaire : ${E(c.tva||"à compléter")}</span><span>${lab} N° ${E(d.num)} - ${new Date(d.date+"T12:00:00").toLocaleDateString("fr-FR")} - Page <span class="pn"></span>/<span class="pn"></span></span></div>`;
 $("ms").innerHTML=h;const R=paginate();$("pp").innerHTML=h;const sc=$("pp").querySelectorAll(".sc");R.br.forEach(i=>(i==="f"?$("pp").querySelector(".ft"):sc[i]).classList.add("pb"));$("pp").querySelectorAll(".pn").forEach(e=>e.textContent=R.pg);$("ms").innerHTML="";document.title=slug(d.client)+"_"+fname(d)}
 function ed(){const d=cur();touch(d);const c=S.co,f=d.part!=="devis";
@@ -154,7 +162,7 @@ h+=dicCard()+kitCard()+libCard(d);
 d.sections.forEach((s,i)=>{h+=`<div class="card"><div class="dl"><input value="${E(s.t)}" aria-label="Titre de la section ${i+1}" oninput="setS(${i},this.value)"><button class="mic" onclick="mic(this,v=>{setS(${i},v);ed()})" title="Dicter">🎤</button><button onclick="delS(${i})" title="Supprimer la section">✕</button></div>`;
 s.l.forEach((l,j)=>{h+=`<div class="ln"><div class="dl"><input value="${E(l.d)}" aria-label="Désignation" oninput="setL(${i},${j},'d',this.value)"><button class="mic" onclick="mic(this,v=>{setL(${i},${j},'d',v);ed()})" title="Dicter">🎤</button></div><input type="number" step="any" value="${l.q}" aria-label="Quantité" oninput="setL(${i},${j},'q',num(this.value))"><input value="${E(l.u)}" aria-label="Unité" oninput="setL(${i},${j},'u',this.value)"><input type="number" step="any" value="${l.p}" aria-label="Prix unitaire HT" oninput="setL(${i},${j},'p',num(this.value))"><button onclick="delL(${i},${j})" title="Supprimer la ligne">✕</button></div>`});
 h+=`<div class="row"><button onclick="addL(${i})">Ajouter une ligne</button><button onclick="saveKit(${i})">Enregistrer comme kit</button></div></div>`});
-h+=`<button onclick="addS()">Ajouter une section</button><div class="card" style="margin-top:12px"><h2>Mon entreprise</h2><div class="g2"><div><label>Nom</label><input value="${E(c.nom)}" oninput="setC('nom',this.value)"></div><div><label>Téléphone</label><input value="${E(c.tel)}" oninput="setC('tel',this.value)"></div></div><label>E-mail</label><input value="${E(c.mail)}" oninput="setC('mail',this.value)"><div class="g2"><div><label>SIRET</label><input value="${E(c.siret)}" oninput="setC('siret',this.value)"></div><div><label>TVA intracommunautaire</label><input value="${E(c.tva)}" oninput="setC('tva',this.value)"></div></div><label>Assurance décennale (assureur, zone)</label><input value="${E(c.dec)}" oninput="setC('dec',this.value)"></div>`;
+h+=`<button onclick="addS()">Ajouter une section</button><div class="card" style="margin-top:12px"><h2>Mon entreprise</h2><div class="g2"><div><label>Nom</label><input value="${E(c.nom)}" oninput="setC('nom',this.value)"></div><div><label>Téléphone</label><input value="${E(c.tel)}" oninput="setC('tel',this.value)"></div></div><label>E-mail</label><input value="${E(c.mail)}" oninput="setC('mail',this.value)"><div class="g2"><div><label>SIRET</label><input value="${E(c.siret)}" oninput="setC('siret',this.value)"></div><div><label>TVA intracommunautaire</label><input value="${E(c.tva)}" oninput="setC('tva',this.value)"></div></div><div class="g2"><div><label>IBAN</label><input value="${E(c.iban||'')}" oninput="setC('iban',this.value)"></div><div><label>BIC</label><input value="${E(c.bic||'')}" oninput="setC('bic',this.value)"></div></div><label>Assurance décennale (assureur, zone)</label><input value="${E(c.dec)}" oninput="setC('dec',this.value)"></div>`;
 $("ed").innerHTML=h;ll()}
 const dr=()=>{save();paper()};
 function setF(k,v){cur()[k]=v;dr()}function setC(k,v){S.co[k]=v;dr()}
