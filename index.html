@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Devis et factures IMMOTECH67</title>
@@ -8,9 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="IMMOTECH67">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
-:root{--bg:#eef1f7;--fg:#14213d;--card:#fff;--line:#d3daea;--mut:#5b6784;--navy:#0f2457;--or:#f26a1b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1324;--fg:#e8ecf6;--card:#161f38;--line:#2b3656;--mut:#9aa6c4}}
-:root[data-theme="dark"]{--bg:#0d1324;--fg:#e8ecf6;--card:#161f38;--line:#2b3656;--mut:#9aa6c4}
+:root{--bg:#eef1f7;--fg:#14213d;--card:#fff;--line:#d3daea;--mut:#5b6784;--navy:#0f2457;--or:#f26a1b;--ok:#157347;--warn:#b25c00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1324;--fg:#e8ecf6;--card:#161f38;--line:#2b3656;--mut:#9aa6c4;--ok:#4cd98b;--warn:#ffad42}}
+:root[data-theme="dark"]{--bg:#0d1324;--fg:#e8ecf6;--card:#161f38;--line:#2b3656;--mut:#9aa6c4;--ok:#4cd98b;--warn:#ffad42}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -36,6 +37,10 @@ input,select,textarea{width:100%;padding:7px 9px;border:1px solid var(--line);bo
 .lq{width:64px;flex-shrink:0;padding:6px 7px;text-align:center}
 .mic{padding:6px 8px;flex-shrink:0}.mic.on{background:var(--or);color:#fff;border-color:var(--or)}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chk-box{border-radius:6px;padding:8px 10px;font-size:12px;margin-top:8px;border:1px solid var(--line);background:var(--bg)}
+.chk-box.ok{border-color:var(--ok);color:var(--ok)}
+.chk-box.warn{border-color:var(--warn);color:var(--warn)}
+.chk-box ul{margin:4px 0 0;padding-left:16px}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:20;max-width:92vw;text-align:center;box-shadow:0 4px 16px #0004}
 table.sv{width:100%;border-collapse:collapse;background:var(--card)}
 table.sv th,table.sv td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
@@ -101,6 +106,9 @@ table.sv th,table.sv td{padding:8px;border-bottom:1px solid var(--line);text-ali
   <button id="t4" onclick="view('c')">Clients</button>
   <button id="t3" onclick="view('b')">Bibliothèque</button>
   <button id="t2" onclick="view('s')">Suivi</button>
+  <button id="btnCopyRecap" onclick="copyRecap()">Copier récapitulatif</button>
+  <button id="btnExportQonto" onclick="exportQontoJson()">Export JSON Qonto</button>
+  <button id="btnExportCsv" onclick="exportCsv()">Export CSV</button>
   <button onclick="window.print()">Imprimer / PDF</button>
   <button onclick="bk()">Sauvegarder</button>
   <button onclick="$('rf').click()">Restaurer</button>
@@ -116,10 +124,10 @@ const E=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">
 const eur=n=>n.toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
 const fd=s=>{if(!s)return"";try{return new Date(s+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}catch(e){return s}};
 const toSiren=v=>{const d=String(v||"").replace(/\D/g,"");return d.length>=9?d.slice(0,9):d};
+const toSiret=v=>String(v||"").replace(/\D/g,"").slice(0,14);
 const LOGO_SRC="./logo-immotech67-vecto.png";
 const BOLT='<svg width="64" height="64" viewBox="0 0 64 64"><path d="M4 56V10l14 20 14-20v46" fill="none" stroke="#0f2457" stroke-width="9" stroke-linejoin="round"/><path d="M46 4 32 32h10L36 60 58 26H46z" fill="#f26a1b"/></svg>';
 const DEC_DEFAULT="VHV Assurances France (via CBA Assurance) - Contrat n° FR13-RCD26P03585 - Validité : 24/11/2026 au 31/12/2027 - France";
-// [Section, Sous-catégorie, [[Désignation, Qté, Unité, P.U. HT]]]
 const SAMPLE=[
   ["Tableaux & protections","Coffrets & TGBT",[["Tableau électrique 5 rangées - coffret TGBT / coffret modulaire équipé",1,"F",1850],["Repérage, étiquetage et mise en service du tableau",1,"Forfait",180]]],
   ["Tableaux & protections","Disjoncteurs & parafoudre",[["Disjoncteurs différentiels 30mA + disjoncteurs divisionnaires",1,"Ens.",650],["Parafoudre Type 2 + protections",1,"Ens.",220]]],
@@ -135,7 +143,7 @@ const mk=(a)=>a.map(s=>({t:s[0],l:s[2].map(l=>({d:l[0],q:l[1],u:l[2],p:l[3]}))})
 let S;
 try{S=JSON.parse(localStorage.getItem("imm")||"null")}catch(e){S=null}
 if(!S||!S.docs||!S.docs.length){S={n:{d:44,f:0},cur:"a",co:{nom:"Memet Aydemir",tel:"07 69 69 59 69",mail:"m.aydemir@immotech67.fr",siret:"105 511 810 00019",tva:"FR95105511810",iban:"FR7616958000012598512833355",bic:"QNTOFRP1XXX",dec:DEC_DEFAULT},
-docs:[{id:"a",part:"devis",num:"2026-044",ref:"",title:"ERP / BUREAU - Commerce 85m²",client:"Commerce - Bureau",cdet:"ERP / Bureau - Surface : 85 m²",siren:"",site:"À définir - Strasbourg (67)",livDiff:false,livAdr:"",opNature:"Mixte",prestaDate:"",date:"2026-05-12",valid:30,tva:20,pct:30,st:"Brouillon",sections:mk(SAMPLE)}]}}
+docs:[{id:"a",part:"devis",num:"2026-044",ref:"",title:"ERP / BUREAU - Commerce 85m²",client:"Commerce - Bureau",cdet:"ERP / Bureau - Surface : 85 m²",siren:"",site:"À définir - Strasbourg (67)",livDiff:false,livAdr:"",opNature:"Mixte",prestaDate:"",tvaNote:"",date:"2026-05-12",valid:30,tva:20,pct:30,st:"Brouillon",sections:mk(SAMPLE)}]}}
 if(S.co){
   if(!S.co.siret)S.co.siret="105 511 810 00019";
   if(!S.co.tva)S.co.tva="FR95105511810";
@@ -151,6 +159,7 @@ function normDocs(){
     if(d.livAdr===undefined)d.livAdr="";
     if(!d.opNature)d.opNature="Mixte";
     if(d.prestaDate===undefined)d.prestaDate="";
+    if(d.tvaNote===undefined)d.tvaNote="";
   });
 }
 normDocs();
@@ -159,11 +168,198 @@ const cur=()=>S.docs.find(d=>d.id===S.cur)||S.docs[0];
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?0:n};
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",4000)}
 function tot(d){let ht=0;d.sections.forEach(s=>s.l.forEach(l=>ht+=l.q*l.p));const tva=ht*d.tva/100,ttc=ht+tva;return{ht,tva,ttc,ac:ttc*d.pct/100}}
+function getSirenClient(d){
+  const kCl=S.cl?S.cl.find(x=>x.id===d.cid):null;
+  return toSiren(d.siren||(kCl&&(kCl.siren||toSiren(kCl.siret)))||"");
+}
+function getEInvoiceChecks(d){
+  const issues=[];
+  const sirenCl=getSirenClient(d);
+  const siretCo=toSiret(S.co&&S.co.siret);
+  if(!(d.client||"").trim())issues.push("Nom du client manquant");
+  if(sirenCl.length!==9)issues.push("SIREN client à 9 chiffres absent ou incomplet (requis en facturation électronique B2B)");
+  if(siretCo.length!==14)issues.push("SIRET émetteur à 14 chiffres à vérifier");
+  if(!(d.date||"").trim())issues.push("Date d’émission manquante");
+  if(d.part!=="devis"&&!(d.prestaDate||"").trim())issues.push("Date de prestation / livraison conseillée sur la facture");
+  if(d.livDiff&&!(d.livAdr||"").trim())issues.push("Adresse de livraison cochée mais non renseignée");
+  if(Number(d.tva)===0&&!(d.tvaNote||"").trim())issues.push("TVA à 0 % : précisez le motif / mention (ex. autoliquidation ou exonération)");
+  return issues;
+}
+function buildRecapText(d){
+  normDocs();
+  const t=tot(d),f=d.part!=="devis",lab=f?"FACTURE":"DEVIS";
+  const sirenVal=getSirenClient(d);
+  const lines=[
+    `IMMOTECH67 — ${lab} N° ${d.num||""}`,
+    d.title?`Chantier : ${d.title}`:"",
+    d.client?`Client : ${d.client}${d.cdet?" ("+d.cdet+")":""}`:"",
+    sirenVal?`SIREN client : ${sirenVal}`:"",
+    d.site?`Adresse chantier : ${d.site}`:"",
+    (d.livDiff&&String(d.livAdr||"").trim())?`Adresse livraison : ${d.livAdr.trim()}`:"",
+    `Nature opération : ${d.opNature||"Mixte"}`,
+    `Date émission : ${fd(d.date)||d.date||""}`,
+    d.prestaDate?`Date prestation / livraison : ${fd(d.prestaDate)||d.prestaDate}`:"",
+    d.ref?`Référence devis : ${d.ref}`:"",
+    (Number(d.tva)===0&&d.tvaNote)?`Mention TVA 0 % : ${d.tvaNote.trim()}`:"",
+    ""
+  ].filter(Boolean);
+  d.sections.forEach((s,i)=>{
+    let st=0;
+    lines.push(`${i+1}. ${s.t||"Section"}`);
+    s.l.forEach(l=>{
+      const m=l.q*l.p;st+=m;
+      lines.push(`- ${l.d||"Ligne"} | Qté : ${l.q} ${l.u||"U"} | P.U. HT : ${eur(l.p)} | Total HT : ${eur(m)}`);
+    });
+    lines.push(`Sous-total HT : ${eur(st)}`);
+    lines.push("");
+  });
+  lines.push(`Total HT : ${eur(t.ht)}`);
+  lines.push(`TVA (${d.tva} %) : ${eur(t.tva)}`);
+  if(d.part==="devis"){
+    lines.push(`Total TTC : ${eur(t.ttc)}`);
+    lines.push(`Signature (30 %) : ${eur(t.ttc*0.30)} TTC`);
+    lines.push(`Avancement (40 %) : ${eur(t.ttc*0.40)} TTC`);
+    lines.push(`Réception / Solde (30 %) : ${eur(t.ttc*0.30)} TTC`);
+  }else if(d.part==="acompte"){
+    lines.push(`Total TTC : ${eur(t.ttc)}`);
+    lines.push(`Acompte ${d.pct} % : ${eur(t.ac)}`);
+  }else if(d.part==="solde"){
+    lines.push(`Total TTC : ${eur(t.ttc)}`);
+    lines.push(`Acomptes déjà versés : − ${eur(t.ttc*0.70)}`);
+    lines.push(`Solde à régler : ${eur(t.ttc*0.30)}`);
+  }else{
+    lines.push(`Net à payer TTC : ${eur(t.ttc)}`);
+  }
+  return lines.join("\n").trim();
+}
+function downloadFile(filename,content,mime){
+  try{
+    const blob=new Blob([content],{type:mime});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    return true;
+  }catch(e){return false}
+}
+function exportQontoJson(){
+  const d=cur();normDocs();
+  const t=tot(d);
+  const kCl=S.cl?S.cl.find(x=>x.id===d.cid):null;
+  const sirenCl=getSirenClient(d);
+  const siretCl=kCl?toSiret(kCl.siret):"";
+  const payload={
+    schema:"immotech67.qonto-efacture.v1",
+    exportedAt:new Date().toISOString(),
+    document:{
+      id:d.id,
+      type:d.part,
+      number:d.num||"",
+      quoteReference:d.ref||"",
+      status:d.st||"Brouillon",
+      issueDate:d.date||"",
+      serviceOrDeliveryDate:d.prestaDate||"",
+      operationNature:d.opNature||"Mixte",
+      projectTitle:d.title||"",
+      siteAddress:d.site||"",
+      differentDeliveryAddress:Boolean(d.livDiff),
+      deliveryAddress:d.livDiff?(d.livAdr||"").trim():""
+    },
+    seller:{
+      name:S.co.nom||"",
+      phone:S.co.tel||"",
+      email:S.co.mail||"",
+      siren:toSiren(S.co.siret),
+      siret:toSiret(S.co.siret),
+      vatNumber:S.co.tva||"",
+      bankAccount:{iban:S.co.iban||"",bic:S.co.bic||""}
+    },
+    buyer:{
+      name:d.client||"",
+      detail:d.cdet||"",
+      siren:sirenCl,
+      siret:siretCl,
+      address:(kCl&&kCl.adr)||d.site||"",
+      email:(kCl&&kCl.mail)||"",
+      phone:(kCl&&kCl.tel)||""
+    },
+    lines:d.sections.flatMap((s,si)=>s.l.map((l,li)=>({
+      sectionIndex:si+1,
+      sectionTitle:s.t||"",
+      lineIndex:li+1,
+      description:l.d||"",
+      quantity:Number(l.q)||0,
+      unit:l.u||"U",
+      unitPriceHt:Number(l.p)||0,
+      totalHt:Number(l.q||0)*Number(l.p||0),
+      vatRate:Number(d.tva)||0
+    }))),
+    totals:{
+      currency:"EUR",
+      totalHt:Number(t.ht.toFixed(2)),
+      vatRate:Number(d.tva)||0,
+      vatAmount:Number(t.tva.toFixed(2)),
+      totalTtc:Number(t.ttc.toFixed(2)),
+      depositPercent:Number(d.pct)||0,
+      depositAmountTtc:Number(t.ac.toFixed(2)),
+      vatZeroNote:(Number(d.tva)===0?(d.tvaNote||"").trim():"")
+    },
+    eInvoiceChecks:getEInvoiceChecks(d)
+  };
+  const name=`qonto-${slug(d.client)}_${fname(d)}.json`;
+  if(downloadFile(name,JSON.stringify(payload,null,2),"application/json;charset=utf-8")){
+    toast("Export JSON Qonto téléchargé : "+name);
+  }else{
+    toast("Export JSON impossible sur cet appareil.");
+  }
+}
+function csvCell(v){
+  const s=String(v==null?"":v).replace(/"/g,'""');
+  return `"${s}"`;
+}
+function exportCsv(){
+  const d=cur();normDocs();
+  const sirenCl=getSirenClient(d);
+  const rows=[
+    ["Document","Numero","Reference_Devis","Date_Emission","Date_Prestation","Nature_Operation","Client","SIREN_Client","Section","Designation","Quantite","Unite","PU_HT","Total_HT","TVA_Pct","Mention_TVA_0"]
+  ];
+  d.sections.forEach(s=>{
+    s.l.forEach(l=>{
+      const m=Number(l.q||0)*Number(l.p||0);
+      rows.push([
+        d.part,d.num||"",d.ref||"",d.date||"",d.prestaDate||"",d.opNature||"Mixte",
+        d.client||"",sirenCl,s.t||"",l.d||"",l.q,l.u||"U",
+        l.p.toFixed(2),m.toFixed(2),d.tva,Number(d.tva)===0?(d.tvaNote||""):""
+      ].map(csvCell).join(";"));
+    });
+  });
+  const name=`${slug(d.client)}_${fname(d)}.csv`;
+  if(downloadFile(name,"\uFEFF"+rows.join("\n"),"text/csv;charset=utf-8")){
+    toast("Export CSV téléchargé : "+name);
+  }else{
+    toast("Export CSV impossible sur cet appareil.");
+  }
+}
+async function copyRecap(){
+  const txt=buildRecapText(cur());
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(txt);
+    }else{
+      const ta=document.createElement("textarea");
+      ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
+    }
+    toast("Récapitulatif copié dans le presse-papiers.");
+  }catch(e){
+    toast("Impossible de copier automatiquement sur cet appareil.");
+  }
+}
 function paper(){const d=cur();normDocs();touch(d);const t=tot(d),f=d.part!=="devis",lab=f?"FACTURE":"DEVIS",c=S.co;
-const kCl=S.cl?S.cl.find(x=>x.id===d.cid):null;
-const sirenVal=toSiren(d.siren||(kCl&&(kCl.siren||toSiren(kCl.siret)))||"");
+const sirenVal=getSirenClient(d);
 const livHtml=(d.livDiff&&String(d.livAdr||"").trim())?`<br><b>Livraison :</b> ${E(d.livAdr.trim())}`:"";
 const prestaHtml=d.prestaDate?`<br>Date de prestation : <b>${fd(d.prestaDate)}</b>`:"";
+const tvaZeroHtml=(Number(d.tva)===0&&String(d.tvaNote||"").trim())?`<li>TVA 0 % : ${E(d.tvaNote.trim())}</li>`:"";
 const logoHtml=`<img src="${E(LOGO_SRC)}" alt="IMMOTECH67" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none;gap:10px;align-items:center">${BOLT}<div><div class="wm">IMMOTECH<b>67</b></div><small>ÉLECTRICITÉ • ÉLECTRICITÉ GÉNÉRALE</small><small>BÂTIMENT - TERTIAIRE - ERP</small></div></div>`;
 let h=`<div class="hd"><div class="lg">${logoHtml}</div><div class="ct"><b>${E(c.nom)}</b><b style="font-size:16px">${E(c.tel)}</b>${E(c.mail)}<br>Strasbourg<br>Électricien - Installation et dépannage</div></div>
 <div class="bar"><span>${lab}</span><em>N° ${E(d.num)}</em><i>${E(d.title)}</i></div>
@@ -180,10 +376,14 @@ const cd=f
   ?`<li>Facture payable à réception ; délai maximum de paiement : 30 jours calendaires à compter de la date d’émission (sauf accord écrit contraire).</li><li>En cas de retard de paiement, pénalités exigibles de plein droit dès le lendemain de l’échéance au taux de 3 fois le taux d’intérêt légal (professionnels) / taux légal majoré (particuliers).</li><li>Indemnité forfaitaire pour frais de recouvrement (professionnels) : 40 € par facture impayée.</li><li>Garantie : pièces et main d’œuvre 2 ans.</li>`
   :`<li>Devis valable ${d.valid} jours à compter de la date d’émission.</li><li>Travaux réalisés selon les normes en vigueur (NF C 15-100, ERP).</li><li>Modalités de paiement : <b>30 % à la signature</b>, <b>40 % selon l’avancement du chantier</b>, <b>solde (30 %) à la réception</b>.</li><li>Délais maximum de paiement : paiement à réception de chaque facture, dans la limite de 30 jours calendaires maximum après émission.</li><li>Pénalités de retard : exigibles dès le lendemain de l’échéance à 3 fois le taux d’intérêt légal (B2B) / taux légal en vigueur, outre l’indemnité forfaitaire de recouvrement de 40 € (professionnels).</li><li>Garantie : pièces et main d’œuvre 2 ans.</li>`;
 const rib=(c.iban||c.bic)?`<div class="rib"><b>Coordonnées bancaires (Qonto) :</b><br>${c.iban?`IBAN : <b>${E(c.iban)}</b><br>`:""}${c.bic?`BIC : <b>${E(c.bic)}</b>`:""}</div>`:"";
-h+=`<div class="ft"><div><div class="cd"><b>CONDITIONS</b><ul>${cd}${c.dec?`<li>Assurance décennale : ${E(c.dec)}</li>`:""}</ul></div>${rib}${f?"":'<p style="margin-top:14px"><b>Bon pour accord, signature et cachet :</b> ............................................</p>'}<p>${f?"Facture":"Devis"} établi par ${E(c.nom)} - IMMOTECH67 - Strasbourg</p></div><div class="tt">${tt}</div></div>
+h+=`<div class="ft"><div><div class="cd"><b>CONDITIONS</b><ul>${cd}${tvaZeroHtml}${c.dec?`<li>Assurance décennale : ${E(c.dec)}</li>`:""}</ul></div>${rib}${f?"":'<p style="margin-top:14px"><b>Bon pour accord, signature et cachet :</b> ............................................</p>'}<p>${f?"Facture":"Devis"} établi par ${E(c.nom)} - IMMOTECH67 - Strasbourg</p></div><div class="tt">${tt}</div></div>
 <div class="pf"><span><b>IMMOTECH67</b> - Électricité générale - Strasbourg</span><span>SIRET : ${E(c.siret||"à compléter")}<br>TVA intracommunautaire : ${E(c.tva||"à compléter")}</span><span>${lab} N° ${E(d.num)} - ${new Date(d.date+"T12:00:00").toLocaleDateString("fr-FR")} - Page <span class="pn"></span>/<span class="pn"></span></span></div>`;
 $("ms").innerHTML=h;const R=paginate();$("pp").innerHTML=h;const sc=$("pp").querySelectorAll(".sc");R.br.forEach(i=>(i==="f"?$("pp").querySelector(".ft"):sc[i]).classList.add("pb"));$("pp").querySelectorAll(".pn").forEach(e=>e.textContent=R.pg);$("ms").innerHTML="";document.title=slug(d.client)+"_"+fname(d)}
 function ed(){const d=cur();normDocs();touch(d);const c=S.co,f=d.part!=="devis";
+const issues=getEInvoiceChecks(d);
+const checkHtml=issues.length
+  ?`<div class="chk-box warn"><b>Facturation électronique / Qonto — À vérifier :</b><ul>${issues.map(x=>`<li>${E(x)}</li>`).join("")}</ul></div>`
+  :`<div class="chk-box ok"><b>Facturation électronique / Qonto :</b> champs essentiels (SIREN client, SIRET, dates, nature d’opération) renseignés.</div>`;
 let h=`<div class="card"><h2>${f?"Facture":"Devis"} N° ${E(d.num)}</h2>${clSel(d)}
 <label>Titre du chantier</label><input value="${E(d.title)}" oninput="setF('title',this.value)">
 <div class="g2"><div><label>Client</label><input value="${E(d.client)}" oninput="setF('client',this.value)"></div><div><label>Détail client</label><input value="${E(d.cdet)}" oninput="setF('cdet',this.value)"></div></div>
@@ -195,8 +395,10 @@ let h=`<div class="card"><h2>${f?"Facture":"Devis"} N° ${E(d.num)}</h2>${clSel(
 <label class="chk"><input type="checkbox"${d.livDiff?" checked":""} onchange="setF('livDiff',this.checked);rerenderEd(this.checked?'#livAdrInput':null)"><span>Adresse de livraison différente</span></label>
 ${d.livDiff?`<div><label>Adresse de livraison</label><input id="livAdrInput" value="${E(d.livAdr||'')}" placeholder="Adresse complète de livraison" oninput="setF('livAdr',this.value)"></div>`:""}
 <div class="g2"><div><label>Date d’émission</label><input type="date" value="${E(d.date)}" oninput="cur().auto=false;setF('date',this.value)">${d.st==="Brouillon"?`<label class="chk"><input type="checkbox"${d.auto!==false?" checked":""} onchange="cur().auto=this.checked;dr();rerenderEd()"><span>Date automatique jusqu’à l’envoi</span></label>`:""}</div><div><label>Date de prestation / livraison</label><input type="date" value="${E(d.prestaDate||'')}" oninput="setF('prestaDate',this.value)"></div></div>
-<div class="g2"><div><label>Validité (jours)</label><input value="${d.valid}" oninput="setF('valid',num(this.value))"></div>
-<div><label>TVA</label><select onchange="setF('tva',num(this.value))">${[20,10,5.5,0].map(v=>`<option value="${v}"${v===d.tva?" selected":""}>${v} %</option>`).join("")}</select></div><div><label>Acompte signature (%)</label><input value="${d.pct}" oninput="setF('pct',num(this.value))"></div></div>
+<div class="g3"><div><label>Validité (jours)</label><input value="${d.valid}" oninput="setF('valid',num(this.value))"></div>
+<div><label>TVA</label><select onchange="setF('tva',num(this.value));rerenderEd()">${[20,10,5.5,0].map(v=>`<option value="${v}"${v===d.tva?" selected":""}>${v} %</option>`).join("")}</select></div><div><label>Acompte signature (%)</label><input value="${d.pct}" oninput="setF('pct',num(this.value))"></div></div>
+${Number(d.tva)===0?`<div><label>Mention / motif TVA 0 % (ex. Autoliquidation BTP)</label><input value="${E(d.tvaNote||'')}" placeholder="À préciser si applicable" oninput="setF('tvaNote',this.value)"></div>`:""}
+${checkHtml}
 <div class="row"><button class="p" onclick="mkFac('acompte')">Facture d’acompte</button><button onclick="mkFac('solde')">Facture de solde</button><button onclick="mkFac('total')">Facture complète</button><button onclick="nouveau()">Nouveau devis</button></div>
 <p style="font-size:12px;color:var(--mut);margin:8px 0 0">PDF : touchez <b>Imprimer / PDF</b> (en haut), puis choisissez « Enregistrer au format PDF » sur PC, Mac, iPhone ou Android.</p></div>`;
 h+=dicCard()+kitCard()+libCard(d);
@@ -245,7 +447,7 @@ function delS(i){
 function mic(b,fn){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast("La dictée vocale n’est pas disponible sur ce navigateur. Essayez Chrome, Edge ou Safari.");
 const r=new R();r.lang="fr-FR";b.classList.add("on");r.onresult=e=>fn(e.results[0][0].transcript);r.onend=()=>b.classList.remove("on");r.onerror=()=>toast("Dictée interrompue. Autorisez le micro puis réessayez.");try{r.start()}catch(e){b.classList.remove("on")}}
 const uid=()=>"d"+Date.now().toString(36);
-function nouveau(){S.n.d++;const d={id:uid(),part:"devis",num:"2026-"+String(S.n.d).padStart(3,"0"),ref:"",title:"",client:"",cdet:"",siren:"",site:"",livDiff:false,livAdr:"",opNature:"Mixte",prestaDate:"",date:today(),valid:30,tva:20,pct:30,st:"Brouillon",sections:[{t:"Nouvelle section",l:[{d:"",q:1,u:"U",p:0}]}]};S.docs.push(d);S.cur=d.id;save();view("e")}
+function nouveau(){S.n.d++;const d={id:uid(),part:"devis",num:"2026-"+String(S.n.d).padStart(3,"0"),ref:"",title:"",client:"",cdet:"",siren:"",site:"",livDiff:false,livAdr:"",opNature:"Mixte",prestaDate:"",tvaNote:"",date:today(),valid:30,tva:20,pct:30,st:"Brouillon",sections:[{t:"Nouvelle section",l:[{d:"",q:1,u:"U",p:0}]}]};S.docs.push(d);S.cur=d.id;save();view("e")}
 function mkFac(part){const o=cur();S.n.f++;const d=JSON.parse(JSON.stringify(o));d.id=uid();d.part=part;d.ref=o.part==="devis"?o.num:o.ref;d.num="F-2026-"+String(S.n.f).padStart(3,"0");d.st="Brouillon";d.date=today();if(!d.prestaDate)d.prestaDate=today();S.docs.push(d);S.cur=d.id;save();view("e");toast("Facture "+d.num+" créée à partir du devis.")}
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 function touch(d){if(d.st==="Brouillon"&&d.auto!==false)d.date=today()}
@@ -257,10 +459,10 @@ if(pf.offsetTop+pf.offsetHeight-st>H&&ft.offsetTop>st+1){pg++;br.push("f")}
 return{pg,br}}
 function sv(){S.docs.forEach(touch);save();const g={};S.docs.forEach(d=>{const k=d.client||"Sans client";(g[k]=g[k]||[]).push(d)});
 $("sv").innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(k=>{const L=g[k].sort((a,b)=>b.date.localeCompare(a.date)||b.num.localeCompare(a.num)),n=L.length,tt=L.reduce((s,d)=>s+tot(d).ttc,0);
-return `<details open class="fd"><summary>📁 ${E(k)}<small>${n} document${n>1?"s":""} - ${eur(tt)} TTC</small></summary><div style="overflow-x:auto"><table class="sv"><tr><th>Date</th><th>Document</th><th>Chantier</th><th>Nature</th><th>Total TTC</th><th>Statut</th><th>Fichier PDF conseillé</th><th></th></tr>${L.map(d=>`<tr><td>${new Date(d.date+"T12:00:00").toLocaleDateString("fr-FR")}</td><td>${d.part==="devis"?"Devis":"Facture"+(d.part==="acompte"?" d’acompte":d.part==="solde"?" de solde":"")} ${E(d.num)}</td><td>${E(d.title)}</td><td>${E(d.opNature||"Mixte")}</td><td>${eur(tot(d).ttc)}</td><td><select onchange="setSt('${d.id}',this.value)">${["Brouillon","Envoyé","Accepté","Payé"].map(s=>`<option${s===d.st?" selected":""}>${s}</option>`).join("")}</select></td><td><small>${E(slug(k)+"/"+fname(d))}.pdf</small></td><td><button onclick="S.cur='${d.id}';view('e')">Ouvrir</button> <button onclick="del('${d.id}')">Supprimer</button></td></tr>`).join("")}</table></div></details>`}).join("")}
+return `<details open class="fd"><summary>📁 ${E(k)}<small>${n} document${n>1?"s":""} - ${eur(tt)} TTC</small></summary><div style="overflow-x:auto"><table class="sv"><tr><th>Date</th><th>Document</th><th>Chantier</th><th>Nature</th><th>Total TTC</th><th>Statut</th><th>Fichier PDF conseillé</th><th></th></tr>${L.map(d=>`<tr><td>${new Date(d.date+"T12:00:00").toLocaleDateString("fr-FR")}</td><td>${d.part==="devis"?"Devis":"Facture"+(d.part==="acompte"?" d’acompte":d.part==="solde"?" de solde":"")} ${E(d.num)}</td><td>${E(d.title)}</td><td>${E(d.opNature||"Mixte")}</td><td>${eur(tot(d).ttc)}</td><td><select onchange="setSt('${d.id}',this.value)">${["Brouillon","Envoyé","Accepté","Facturé","Payé"].map(s=>`<option${s===d.st?" selected":""}>${s}</option>`).join("")}</select></td><td><small>${E(slug(k)+"/"+fname(d))}.pdf</small></td><td><button onclick="S.cur='${d.id}';view('e')">Ouvrir</button> <button onclick="del('${d.id}')">Supprimer</button></td></tr>`).join("")}</table></div></details>`}).join("")}
 function setSt(id,v){const d=S.docs.find(x=>x.id===id);if(d.st==="Brouillon"&&v!=="Brouillon")touch(d);d.st=v;save();sv();const m=[!S.co.siret&&"SIRET",!S.co.tva&&"TVA",!S.co.dec&&"assurance décennale",!d.site&&"adresse du chantier",!d.client&&"client"].filter(Boolean);if(v==="Envoyé"&&m.length)toast("À compléter avant envoi : "+m.join(", "))}
 function del(id){if(S.docs.length<2)return toast("Gardez au moins un document.");if(S.pend!==id){S.pend=id;return toast("Appuyez encore sur Supprimer pour confirmer.")}S.pend=null;S.docs=S.docs.filter(d=>d.id!==id);S.cur=S.docs[0].id;save();sv()}
-function view(v){const e=v==="e";$("m").style.display=e?"":"none";$("sv").style.display=e?"none":"";[["e","t1"],["s","t2"],["b","t3"],["c","t4"]].forEach(([k,i])=>$(i).className=k===v?"act":"");if(e){ed();paper()}else if(v==="s")sv();else if(v==="b")lb();else cls()}
+function view(v){const e=v==="e";$("m").style.display=e?"":"none";$("sv").style.display=e?"none":"";$("btnCopyRecap").style.display=e?"":"none";$("btnExportQonto").style.display=e?"":"none";$("btnExportCsv").style.display=e?"":"none";[["e","t1"],["s","t2"],["b","t3"],["c","t4"]].forEach(([k,i])=>$(i).className=k===v?"act":"");if(e){ed();paper()}else if(v==="s")sv();else if(v==="b")lb();else cls()}
 
 /* --- BIBLIOTHÈQUE : CATÉGORIE + SOUS-CATÉGORIE --- */
 let libCat="",libSub="__ALL__",libQ="",libSec=0;
@@ -411,14 +613,9 @@ function delLb(i){S.lib.splice(i,1);save();lb()}
 async function bk(){
   const name="sauvegarde-immotech67_"+today()+".json";
   const data=JSON.stringify(S,null,2);
-  try{
-    const blob=new Blob([data],{type:"application/json;charset=utf-8"});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement("a");
-    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  if(downloadFile(name,data,"application/json;charset=utf-8")){
     toast("Sauvegarde téléchargée : "+name);
-  }catch(e){toast("Sauvegarde impossible sur cet appareil.")}
+  }else{toast("Sauvegarde impossible sur cet appareil.")}
 }
 function rs(i){const f=i.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(!o.docs||!o.docs.length||!o.lib)throw 0;try{localStorage.setItem("imm.prev",localStorage.getItem("imm")||"")}catch(e){}S=o;if(!S.cl)S.cl=[];if(!S.kits)S.kits=[];normDocs();normLib();save();view("e");toast("Sauvegarde restaurée : elle remplace les données de cet appareil.")}).catch(()=>toast("Fichier de sauvegarde invalide.")).finally(()=>{i.value=""})}
 function dicCard(){return `<div class="card"><h2>Dictée / Saisie rapide</h2><textarea id="dt" rows="3" aria-label="Texte du devis dicté" placeholder="Ex. 18 prises 16 A, 12 spots LED, 1 tableau 5 rangées"></textarea><div class="row"><button onclick="mic(this,v=>{$('dt').value=($('dt').value+' '+v).trim()})" title="Dicter">🎤</button><button class="p" id="db1" onclick="dic()">Analyser et ajouter</button></div><p style="font-size:12px;color:var(--mut);margin:6px 0 0">Place les articles reconnus de la bibliothèque (ou en crée dans Divers). Relisez toujours les quantités et les prix.</p></div>`}
