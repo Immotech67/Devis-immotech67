@@ -656,8 +656,24 @@ const cx=(d,sirenShown)=>{
 function clSel(d){return `<label>Client du carnet</label><div class="dl"><select aria-label="Client du carnet" onchange="pickCl(this.value)"><option value="">Choisir un client…</option>${[...S.cl].sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<option value="${c.id}"${c.id===d.cid?" selected":""}>${E(c.nom)}</option>`).join("")}</select><button onclick="addCl()" title="Enregistrer ce client dans le carnet">Enregistrer</button></div>`}
 function pickCl(id){const d=cur(),c=S.cl.find(x=>x.id===id);if(!c)return;d.cid=id;d.client=c.nom;d.cdet=c.det;const sr=toSiren(c.siren||c.siret||"");if(sr)d.siren=sr;if(!d.site&&c.adr)d.site=c.adr;dr();rerenderEd()}
 function addCl(){const d=cur();if(!d.client.trim())return toast("Saisissez d’abord le nom du client.");const sr=toSiren(d.siren||"");let c=S.cl.find(x=>x.nom===d.client);if(!c){c={id:"c"+Date.now().toString(36),nom:d.client,det:d.cdet,adr:"",siret:sr.length===9?sr:"",siren:sr,mail:"",tel:""};S.cl.push(c)}else if(sr&&!c.siren){c.siren=sr}d.cid=c.id;dr();rerenderEd();toast("Client enregistré. Complétez sa fiche dans l’onglet Clients.")}
-function cls(){const cnt=id=>S.docs.filter(d=>d.cid===id).length,f=(c,k,t)=>`<div><label>${t}</label><input value="${E(c[k]||'')}" oninput="setCl('${c.id}','${k}',this.value)"></div>`;
-$("sv").innerHTML=`<p style="margin:0 0 10px">Créez un client une seule fois. Il se choisit ensuite dans chaque devis, et son adresse, son SIREN et son SIRET s’affichent sur le document.</p>${[...S.cl].sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<div class="card"><div class="g2">${f(c,"nom","Nom ou société")}${f(c,"det","Détail (ex. ERP / Bureau)")}${f(c,"adr","Adresse")}${f(c,"siren","SIREN (9 chiffres)")}${f(c,"siret","SIRET (14 chiffres)")}${f(c,"mail","E-mail")}${f(c,"tel","Téléphone")}</div><div class="row"><button class="p" onclick="nouveauPour('${c.id}')">Nouveau devis</button><button onclick="lookup('${c.id}')">Rechercher en ligne</button><button onclick="delCl('${c.id}')">Supprimer</button><small style="align-self:center;color:var(--mut)">${cnt(c.id)} document(s)</small></div><div id="lk-${c.id}"></div></div>`).join("")}<div class="row"><button class="p" onclick="newCl()">Ajouter un client</button></div>`}
+function cls(){
+  const cnt=id=>S.docs.filter(d=>d.cid===id).length;
+  const f=(c,k,t)=>`<div><label>${t}</label><input value="${E(c[k]||'')}" oninput="setCl('${c.id}','${k}',this.value)"></div>`;
+  $("sv").innerHTML=`
+  <div class="card">
+    <h2>Ajouter un nouveau client</h2>
+    <div class="g2">
+      <div><label>Nom ou société</label><input id="newClNom" placeholder="ex. Boulangerie du Rhin" onkeydown="if(event.key==='Enter'){event.preventDefault();newCl(true)}"></div>
+      <div><label>Détail (ex. ERP / Bureau)</label><input id="newClDet" placeholder="ex. Commerce - ERP 5e cat."></div>
+    </div>
+    <div class="row">
+      <button class="p" onclick="newCl(false)">Ajouter le client</button>
+      <button onclick="newCl(true)">Ajouter et rechercher en ligne</button>
+    </div>
+  </div>
+  <p style="margin:0 0 10px">Créez un client une seule fois. Il se choisit ensuite dans chaque devis, et son adresse, son SIREN et son SIRET s’affichent sur le document.</p>
+  ${[...S.cl].sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<div class="card"><div class="g2">${f(c,"nom","Nom ou société")}${f(c,"det","Détail (ex. ERP / Bureau)")}${f(c,"adr","Adresse")}${f(c,"siren","SIREN (9 chiffres)")}${f(c,"siret","SIRET (14 chiffres)")}${f(c,"mail","E-mail")}${f(c,"tel","Téléphone")}</div><div class="row"><button class="p" onclick="nouveauPour('${c.id}')">Nouveau devis</button><button onclick="lookup('${c.id}')">Rechercher en ligne</button><button onclick="delCl('${c.id}')">Supprimer</button><small style="align-self:center;color:var(--mut)">${cnt(c.id)} document(s)</small></div><div id="lk-${c.id}"></div></div>`).join("")}`;
+}
 function setCl(id,k,v){const c=S.cl.find(x=>x.id===id);const val=k==="siren"?toSiren(v):v;c[k]=val;if(k==="siret"&&!c.siren)c.siren=toSiren(val);S.docs.forEach(d=>{if(d.cid===id){if(k==="nom")d.client=c.nom;if(k==="det")d.cdet=c.det;if(k==="siren"||k==="siret")d.siren=toSiren(c.siren||c.siret||"")}});save()}
 if(!S.kits){S.kits=SAMPLE.map((s,i)=>({id:"k"+i,nom:s[1]||s[0],l:s[2].map(l=>({d:l[0],q:l[1],u:l[2],p:l[3]}))}));save()}
 let kitSel="",kitMul=1;
@@ -668,10 +684,18 @@ function saveKit(i){const s=cur().sections[i];if(!s.t.trim()||!s.l.length)return
 function kitsHtml(){return `<h2 style="margin:20px 0 8px;font-size:15px">Kits d’articles</h2><p style="margin:0 0 10px;color:var(--mut)">Un kit est une section complète réutilisable. Pour le modifier, ajustez la section dans un devis puis enregistrez-la de nouveau sous le même nom.</p><table class="sv"><tr><th>Nom</th><th>Lignes</th><th>Total HT</th><th></th></tr>${S.kits.map(k=>`<tr><td><input value="${E(k.nom)}" aria-label="Nom du kit" oninput="renKit('${k.id}',this.value)"></td><td>${k.l.length}</td><td>${eur(k.l.reduce((s,l)=>s+l.q*l.p,0))}</td><td><button onclick="delKit('${k.id}')">Supprimer</button></td></tr>`).join("")}</table>`}
 function renKit(id,v){S.kits.find(k=>k.id===id).nom=v;save()}
 function delKit(id){if(S.pendK!==id){S.pendK=id;return toast("Appuyez encore sur Supprimer pour confirmer.")}S.pendK=null;S.kits=S.kits.filter(k=>k.id!==id);save();lb()}
-function newCl(){S.cl.push({id:"c"+Date.now().toString(36),nom:"Nouveau client",det:"",adr:"",siren:"",siret:"",mail:"",tel:""});save();cls()}
+function newCl(autoSearch){
+  const nEl=$("newClNom"),dEl=$("newClDet");
+  const nom=(nEl&&nEl.value.trim())||"Nouveau client";
+  const det=(dEl&&dEl.value.trim())||"";
+  const c={id:"c"+Date.now().toString(36),nom,det,adr:"",siren:"",siret:"",mail:"",tel:""};
+  S.cl.push(c);save();cls();
+  if(autoSearch&&nom!=="Nouveau client")lookup(c.id);
+}
 function delCl(id){if(S.pendC!==id){S.pendC=id;return toast("Appuyez encore sur Supprimer pour confirmer.")}S.pendC=null;S.cl=S.cl.filter(c=>c.id!==id);S.docs.forEach(d=>{if(d.cid===id)delete d.cid});save();cls()}
 async function lookup(id){
   const c=S.cl.find(x=>x.id===id),box=$("lk-"+id);
+  if(!c||!box)return;
   if(!c.nom.trim())return toast("Saisissez d’abord le nom de la société.");
   box.innerHTML="<p>Recherche en cours…</p>";
   try{
@@ -692,9 +716,19 @@ async function lookup(id){
     box.innerHTML=L.length?`<div class="card" style="border-color:var(--or)"><b>Informations trouvées (API officielle data.gouv.fr) : à vérifier avant de les appliquer</b>${L.map((x,i)=>{const sir=String(x.siret||"").replace(/\D/g,""),srn=toSiren(x.siren||sir),src=String(x.source||"");return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b>${E(x.nom)}</b><br>${E(x.adresse)}<br>SIREN : ${E(srn||"non trouvé")}${srn&&srn.length!==9?" (format incorrect)":""} • SIRET : ${E(sir||"non trouvé")}${sir&&sir.length!==14?" (format incorrect)":""}${src.startsWith("https://")?`<br><a href="${E(src)}" target="_blank" rel="noopener">Voir sur l’annuaire officiel</a>`:""}<div class="row"><button class="p" onclick="applyLk('${id}',${i})">Utiliser ces informations</button></div></div>`}).join("")}<p style="font-size:12px;color:var(--mut)">Source : <a href="https://annuaire-entreprises.data.gouv.fr/rechercher?terme=${encodeURIComponent(c.nom)}" target="_blank" rel="noopener">annuaire-entreprises.data.gouv.fr</a>.</p><button onclick="$('lk-${id}').innerHTML=''">Fermer</button></div>`:"<p>Aucune entreprise trouvée. Vérifiez le nom saisi.</p>"
   }catch(e){box.innerHTML="";toast("La recherche en ligne a échoué. Vérifiez votre connexion internet.")}
 }
-function applyLk(id,i){const x=((window._lk||{})[id]||[])[i],c=S.cl.find(k=>k.id===id);if(!x||!c)return;const s=v=>String(v||"").trim(),sir=s(x.siret).replace(/\D/g,""),srn=toSiren(x.siren||sir);
-if(s(x.nom))c.nom=s(x.nom);if(s(x.adresse))c.adr=s(x.adresse);if(srn.length===9)c.siren=srn;if(sir.length===14)c.siret=sir;if(s(x.mail)&&!c.mail)c.mail=s(x.mail);if(s(x.tel)&&!c.tel)c.tel=s(x.tel);
-S.docs.forEach(d=>{if(d.cid===id){d.client=c.nom;if(c.siren)d.siren=c.siren}});save();cls();toast("Informations appliquées. Relisez la fiche.")}
+function applyLk(id,i){
+  const x=((window._lk||{})[id]||[])[i],c=S.cl.find(k=>k.id===id);
+  if(!x||!c)return;
+  const s=v=>String(v||"").trim(),sir=s(x.siret).replace(/\D/g,""),srn=toSiren(x.siren||sir);
+  if(s(x.nom))c.nom=s(x.nom);
+  if(s(x.adresse))c.adr=s(x.adresse);
+  if(srn.length===9)c.siren=srn;
+  if(sir.length===14)c.siret=sir;
+  if(s(x.mail)&&!c.mail)c.mail=s(x.mail);
+  if(s(x.tel)&&!c.tel)c.tel=s(x.tel);
+  S.docs.forEach(d=>{if(d.cid===id){d.client=c.nom;if(c.siren)d.siren=c.siren}});
+  save();cls();toast("Informations appliquées. Relisez la fiche.");
+}
 function nouveauPour(id){const c=S.cl.find(x=>x.id===id);nouveau();const d=cur();d.cid=id;d.client=c.nom;d.cdet=c.det;const sr=toSiren(c.siren||c.siret||"");if(sr)d.siren=sr;if(c.adr)d.site=c.adr;save();ed();paper()}
 view("e");
 </script></body></html>
